@@ -10,5 +10,6 @@ Lab worksheets for CSC557 Mobile Programming (Android, Java, XML Views), publish
 | 7 | [Menus and WebView Lab: Options Menu, Context Menu and WebView](week7/) |
 | 8 | [List View Lab: ListView, RecyclerView and Adapters](week8/) |
 | 9 | [User Login with SQLite Lab: SQLiteOpenHelper, Login Query and Session](week9/) |
+| 10 | [Retrieving Records Lab: Cursor, RecyclerView and JOIN](week10/) |
 
 Each lab is a static page (no build step). To add a week, copy `week4/` to a new folder, keep `assets/codelab.css` and `assets/codelab.js`, and edit `index.html`. Each step is a `<section class="step" id="..." data-minutes="...">`.

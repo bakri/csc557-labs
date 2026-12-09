@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Retrieving Records Lab</title>
+<meta name="description" content="Week 10 lab for CSC557 Mobile Programming: a second SQLite table, reading every row with a Cursor into a RecyclerView, a details screen with a JOIN query, and a context menu (Java, XML Views).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/codelab.css?v=2">
+<style>.line.cm { color: var(--muted); font-style: italic; }
+.line.todo { color: #b3261e; font-style: normal; font-weight: 600; background: rgba(179,38,30,.10); }
+@media (prefers-color-scheme: dark) { .line.todo { color: #f2b8b5; background: rgba(242,184,181,.12); } }
+.callout.type { background: #e0f4f5; border-color: #00838f; }
+.callout.type .callout-title { color: #006064; }
+@media (prefers-color-scheme: dark) { .callout.type { background: rgba(0,131,143,.16); } .callout.type .callout-title { color: #80deea; } }
+.fig-cap { text-align: center; color: var(--muted); font-size: .88em; font-style: italic; margin-top: -6px; }</style>
+</head>
+<body data-title="Retrieving Records Lab">
+<header class="topbar">
+  <button class="menu-btn" id="menu" type="button" aria-label="Show steps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+  <div class="topbar-title"><h1>Retrieving Records Lab</h1><div class="course">CSC557 Mobile Programming · Week 10</div></div>
+  <div class="remaining"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/></svg><span><span id="remaining-min">0</span> min<span class="txt-long"> remaining</span></span></div>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Lab steps"><ol class="toc" id="toc"></ol></nav>
+  <div class="scrim" id="scrim"></div>
+  <main>
+<section class="step" id="introduction" data-minutes="5">
+<h2>Introduction</h2>
+<p class="eyebrow">Lab Activity 9 · Week 10 · CSC557 Mobile Programming</p>
+<h3>Objectives</h3>
+<ul class="checklist">
+<li>Adding a second table to an existing database with <code>onUpgrade()</code>, without losing data</li><li>Linking two tables with a <strong>foreign key</strong></li><li>Reading <strong>many</strong> rows with a <code>Cursor</code> loop and showing them in a <code>RecyclerView</code></li><li>Reading <strong>one</strong> row by its id, joined with another table (<code>LEFT JOIN</code>)</li><li>Opening a details screen from a context menu and passing only the id</li>
+</ul>
+<p><strong>Duration:</strong> 2 hours. <strong>You need:</strong> your <strong>UserLogin</strong> project from Lab Activity 8, working.</p>
+<div class="table-wrap"><table class="marks">
+<thead><tr><th><strong>Part</strong></th><th><strong>What you do</strong></th><th><strong>Time</strong></th><th><strong>Marks</strong></th></tr></thead>
+<tbody>
+<tr><td>Activity 1: A second table</td><td>Add the book table with onUpgrade(), and the Book class</td><td>30 min</td><td>–</td></tr>
+<tr><td>Activity 2: Read all books</td><td>A Cursor loop that returns a List&lt;Book&gt;</td><td>10 min</td><td>–</td></tr>
+<tr><td>Activity 3: The book list</td><td>Show the books in a RecyclerView</td><td>30 min</td><td>–</td></tr>
+<tr><td>Activity 4: The details screen</td><td>Long-press a book, then show one record with a JOIN</td><td>35 min</td><td>–</td></tr>
+<tr><td>Activity 5: Bug hunt</td><td>Predict what six broken snippets do</td><td>15 min</td><td>–</td></tr>
+<tr><td>Post-Lab (after the lab)</td><td>Add your own book and sort the list in SQL</td><td>–</td><td>10</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td><strong>120 min</strong></td><td><strong>10</strong></td></tr>
+</tbody>
+</table></div>
+<p>The questions in the activities are for class discussion and are not marked. Only the Post-Lab is marked (10 marks).</p>
+<p>The boxes and colours are the same as in Lab Activity 8: <strong>yellow</strong> code is given, <strong>red</strong> is a TODO or a <code>____</code> blank for you, <strong>grey</strong> is code that is already in the file.</p>
+<h3>The big picture</h3>
+<p>In Lab Activity 8 the database had one table and we read <strong>one</strong> row from it. Most apps read <strong>lists</strong>: products, messages, bookings. In this lab we add a <strong>book</strong> table, show every book in a list, and open one book on a details screen. Each book remembers which user added it.</p>
+<figure><img src="assets/img/fig01.png" alt="Screenshot" width="620" loading="lazy"></figure>
+<p class="fig-cap">The two tables. The added_by column of a book holds the _id of a user.</p>
+<figure><img src="assets/img/fig02.png" alt="Screenshot" width="560" loading="lazy"></figure>
+<p class="fig-cap">The screens you will build: (1) a new button, (2) the list, (3) the context menu, (4) the details</p>
+<aside class="callout note">
+<p class="callout-title">What you need to retrieve records</p>
+<p><strong>1.  A query</strong> that returns a <code>Cursor</code>: <code>query()</code> for simple cases, <code>rawQuery()</code> when you write the SQL yourself (for example a JOIN).</p>
+<p><strong>2.  A loop</strong> over the Cursor that turns each row into a Java object, for example a <code>Book</code>.</p>
+<p><strong>3.  A screen</strong> that shows the objects: a <code>RecyclerView</code> with an Adapter for many rows, plain <code>TextView</code>s for one row.</p>
+<p><strong>4.  An id</strong> to say which row you want. Screens pass the id to each other, not the whole object.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-1-a-second-table" data-minutes="30">
+<h2>Activity 1 – A second table</h2>
+<p>The database file already exists on your phone from Lab Activity 8, with the three user accounts inside. <code>onCreate()</code> will <strong>not</strong> run again. To change the database of an app that is already installed, we increase the version number, and Android calls <code>onUpgrade()</code>.</p>
+<ol class="steps">
+<li>Open your <strong>UserLogin</strong> project. The helper will now look after more than users, so give it a better name. Right-click <strong>UserDbHelper</strong> in the Project window and choose <strong>Refactor › Rename</strong>. Type <code>AppDbHelper</code> and press <strong>Enter</strong>. Android Studio changes every place that uses the class.
+</li>
+<li>In <strong>AppDbHelper</strong>, change the version and add the names and the CREATE statement for the book table, under the user constants. Fill in the blank: the year is a whole number.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm todo">    private static final int DB_VERSION = 2;   // was 1</span><span class="line">&#8203;</span><span class="line cm">    // ... the users constants and CREATE_USERS stay ...</span><span class="line">&#8203;</span><span class="line hl">    // book table</span><span class="line hl">    public static final String TABLE_BOOK = "book";</span><span class="line hl">    public static final String COL_BOOK_ID = "_id";</span><span class="line hl">    public static final String COL_TITLE = "title";</span><span class="line hl">    public static final String COL_AUTHOR = "author";</span><span class="line hl">    public static final String COL_ISBN = "isbn";</span><span class="line hl">    public static final String COL_YEAR = "year";</span><span class="line hl">    public static final String COL_DESCRIPTION = "description";</span><span class="line hl">    public static final String COL_ADDED_BY = "added_by";</span><span class="line hl">    public static final String COL_CREATED_AT = "created_at";</span><span class="line hl">&#8203;</span><span class="line hl">    private static final String CREATE_BOOK =</span><span class="line hl">            "CREATE TABLE " + TABLE_BOOK + " ("</span><span class="line hl">            + COL_BOOK_ID + " INTEGER PRIMARY KEY, "</span><span class="line hl">            + COL_TITLE + " TEXT NOT NULL, "</span><span class="line hl">            + COL_AUTHOR + " TEXT, "</span><span class="line hl">            + COL_ISBN + " TEXT, "</span><span class="line cm todo">            + COL_YEAR + " ____, "</span><span class="line hl">            + COL_DESCRIPTION + " TEXT, "</span><span class="line hl">            + COL_ADDED_BY + " INTEGER, "</span><span class="line hl">            + COL_CREATED_AT + " INTEGER NOT NULL, "</span><span class="line hl">            + "FOREIGN KEY (" + COL_ADDED_BY + ") REFERENCES "</span><span class="line hl">            + TABLE_USERS + "(" + COL_ID + ") ON DELETE SET NULL)";</span></code></pre></div>
+<p><code>ON DELETE SET NULL</code> means: if the user who added a book is deleted, the book stays and its <code>added_by</code> becomes NULL.</p>
+</li>
+<li>SQLite does not check foreign keys unless you switch them on. Add <code>onConfigure()</code> to AppDbHelper:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>Inside the class, type <code>onConf</code> and pick <strong>onConfigure(db: SQLiteDatabase)</strong> from the list. Android Studio writes the method. Type only the line inside it.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    @Override</span><span class="line hl">    public void onConfigure(SQLiteDatabase db) {</span><span class="line hl">        super.onConfigure(db);</span><span class="line hl">        db.setForeignKeyConstraintsEnabled(true);</span><span class="line hl">    }</span></code></pre></div>
+</li>
+<li>Add two methods to AppDbHelper: one creates the book table and adds three books, the other inserts one book. Complete the third book.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    private void createBookTable(SQLiteDatabase db) {</span><span class="line hl">        db.execSQL(CREATE_BOOK);</span><span class="line hl">        insertBook(db, "Head First Android Development", "Dawn Griffiths",</span><span class="line hl">                "9781491974056", 2017, "A brain-friendly guide to building Android apps.");</span><span class="line hl">        insertBook(db, "SQL in 10 Minutes", "Ben Forta",</span><span class="line hl">                "9780672336072", 2012, "Short lessons covering the core of SQL.");</span><span class="line cm todo">        // TODO: "Clean Code" by Robert C. Martin, ISBN 9780132350884, 2008,</span><span class="line cm todo">        //       "A handbook of agile software craftsmanship."</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    private void insertBook(SQLiteDatabase db, String title, String author,</span><span class="line hl">                            String isbn, int year, String description) {</span><span class="line hl">        ContentValues values = new ContentValues();</span><span class="line hl">        values.put(COL_TITLE, title);</span><span class="line hl">        values.put(COL_AUTHOR, author);</span><span class="line hl">        values.put(COL_ISBN, isbn);</span><span class="line hl">        values.put(COL_YEAR, year);</span><span class="line hl">        values.put(COL_DESCRIPTION, description);</span><span class="line hl">        values.put(COL_ADDED_BY, 1);                              // the admin account</span><span class="line hl">        values.put(COL_CREATED_AT, System.currentTimeMillis());   // date and time as a number</span><span class="line hl">        db.insert(TABLE_BOOK, null, values);</span><span class="line hl">    }</span></code></pre></div>
+</li>
+<li>Now the two methods that Android calls. A <strong>new</strong> installation runs <code>onCreate()</code> and must get both tables. An <strong>old</strong> installation runs <code>onUpgrade()</code> and must get the new table <strong>without losing its users</strong>. Replace the body of <code>onUpgrade()</code> from Lab Activity 8:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">    @Override</span><span class="line">    public void onCreate(SQLiteDatabase db) {</span><span class="line">        db.execSQL(CREATE_USERS);</span><span class="line cm">        // ... the three insertUser(...) lines stay ...</span><span class="line hl">        createBookTable(db);   // new in version 2</span><span class="line">    }</span><span class="line">&#8203;</span><span class="line">    @Override</span><span class="line">    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {</span><span class="line hl">        // from version 1 to 2: add the book table, keep the users</span><span class="line hl">        if (oldVersion &lt; 2) {</span><span class="line hl">            createBookTable(db);</span><span class="line hl">        }</span><span class="line">    }</span></code></pre></div>
+<aside class="callout warning">
+<p class="callout-title">Do not drop the users table here</p>
+<p>In Lab Activity 8, <code>onUpgrade()</code> dropped the table and called <code>onCreate()</code>. That deletes every account. In a real app, <code>onUpgrade()</code> must change the tables <strong>and keep the data</strong>.</p>
+</aside>
+</li>
+<li>Create a new Java class named <code>Book</code>, for one row of the book table. Type the fields. The last field is <strong>not</strong> a column: we fill it in Activity 4 from the users table.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/Book.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">public class Book {</span><span class="line">&#8203;</span><span class="line hl">    private long id;</span><span class="line hl">    private String title;</span><span class="line hl">    private String author;</span><span class="line hl">    private String isbn;</span><span class="line hl">    private int year;</span><span class="line hl">    private String description;</span><span class="line hl">    private long addedBy;</span><span class="line hl">    private long createdAt;</span><span class="line hl">    private String addedByName;   // the username, from a JOIN (not a column)</span><span class="line">&#8203;</span><span class="line">}</span></code></pre></div>
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>As in Lab Activity 8: put the cursor before the last <code>}</code>, press <strong>Alt + Insert</strong> (Mac: <strong>Cmd + N</strong>), choose <strong>Getter and Setter</strong>, select all nine fields and press <strong>OK</strong>.</p>
+</aside>
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>The app is already installed with database <strong>version 1</strong>. When you run it now, which method runs: <code>onCreate()</code>, <code>onUpgrade()</code> or both? Will the three users still be there? Write it down.</p>
+</aside>
+</li>
+<li>Run the app. Open <strong>App Inspection › Database Inspector</strong>. Check that the <strong>users</strong> table still has its three rows, and that a <strong>book</strong> table now has three books.
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 1</span></p>
+<p><strong>a.  </strong>Why <code>if (oldVersion &lt; 2)</code> with no <code>else</code>? Imagine that next semester we add a version 3. What would <code>onUpgrade()</code> look like?</p>
+<p><strong>b.  </strong>A classmate installs the app for the first time today. Which method creates their book table?</p>
+<p><strong>c.  </strong><code>created_at</code> holds a number like <strong>1763884800000</strong>. What is that number? Why store a date like this instead of a text such as "23/11/2026"?</p>
+</div>
+</section>
+
+<section class="step" id="activity-2-read-all-the-books" data-minutes="10">
+<h2>Activity 2 – Read all the books</h2>
+<p>In Lab Activity 8, <code>login()</code> read <strong>one</strong> row with <code>moveToFirst()</code>. To read <strong>every</strong> row we use a loop: <code>moveToNext()</code> moves to the next row and returns <code>false</code> when there are no more rows.</p>
+<ol class="steps">
+<li>Add these two methods to <strong>AppDbHelper</strong>. The second turns the row the Cursor points at into a <code>Book</code>. Complete the TODO.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    /** Every book in the table. */</span><span class="line hl">    public List&lt;Book&gt; getAllBooks() {</span><span class="line hl">        List&lt;Book&gt; books = new ArrayList&lt;&gt;();</span><span class="line hl">        SQLiteDatabase db = getReadableDatabase();</span><span class="line hl">&#8203;</span><span class="line hl">        // SELECT * FROM book</span><span class="line hl">        Cursor cursor = db.query(TABLE_BOOK, null, null, null, null, null, null);</span><span class="line hl">        while (cursor.moveToNext()) {       // one turn of the loop per row</span><span class="line hl">            books.add(bookFromCursor(cursor));</span><span class="line hl">        }</span><span class="line hl">        cursor.close();</span><span class="line hl">        return books;</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    /** Turns the current row of the Cursor into a Book. */</span><span class="line hl">    private Book bookFromCursor(Cursor cursor) {</span><span class="line hl">        Book book = new Book();</span><span class="line hl">        book.setId(cursor.getLong(cursor.getColumnIndexOrThrow(COL_BOOK_ID)));</span><span class="line hl">        book.setTitle(cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)));</span><span class="line hl">        book.setAuthor(cursor.getString(cursor.getColumnIndexOrThrow(COL_AUTHOR)));</span><span class="line cm todo">        // TODO: isbn, year (use getInt) and description, in the same way</span><span class="line hl">        book.setAddedBy(cursor.getLong(cursor.getColumnIndexOrThrow(COL_ADDED_BY)));</span><span class="line hl">        book.setCreatedAt(cursor.getLong(cursor.getColumnIndexOrThrow(COL_CREATED_AT)));</span><span class="line hl">        return book;</span><span class="line hl">    }</span></code></pre></div>
+<aside class="callout tip">
+<p class="callout-title">Tip</p>
+<p><code>List</code> and <code>ArrayList</code> are in <strong>java.util</strong>. Use <strong>Alt + Enter</strong> on the red names to add the imports.</p>
+</aside>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 2</span></p>
+<p><strong>a.  </strong>Before the loop starts, the Cursor points <strong>before</strong> the first row. Why does <code>while (cursor.moveToNext())</code> still read the first book?</p>
+<p><strong>b.  </strong>What does <code>getAllBooks()</code> return when the table is empty? Why is that better than returning <code>null</code>?</p>
+</div>
+</section>
+
+<section class="step" id="activity-3-the-book-list" data-minutes="30">
+<h2>Activity 3 – The book list</h2>
+<p>You built a RecyclerView in Lab Activity 7 with a row layout, an Adapter and a ViewHolder. We do the same here, but the data comes from the database instead of an array in the code.</p>
+<ol class="steps">
+<li>Add a <strong>BOOK LIST</strong> button to <strong>activity_main.xml</strong>, between the greeting and the LOGOUT button:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_main.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">    &lt;TextView android:id="@+id/tvHello" ... /&gt;</span><span class="line">&#8203;</span><span class="line hl">    &lt;Button</span><span class="line hl">        android:id="@+id/btnBookList"</span><span class="line hl">        android:layout_width="wrap_content"</span><span class="line hl">        android:layout_height="wrap_content"</span><span class="line hl">        android:layout_marginTop="48dp"</span><span class="line hl">        android:text="BOOK LIST" /&gt;</span><span class="line">&#8203;</span><span class="line cm">    &lt;Button android:id="@+id/btnLogout" ... /&gt;</span></code></pre></div>
+</li>
+<li>Create the list screen: right-click the package, <strong>New › Activity › Empty Views Activity</strong>, name it <code>BookListActivity</code>. Then, in <strong>MainActivity</strong>, open it from the new button. Add this at the end of <code>onCreate()</code>:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>Type <code>btnBookList.setOnClickListener(new On</code>, pick <strong>OnClickListener</strong> (android.view.View) and press <strong>Enter</strong>. Type only the two lines inside <code>onClick()</code>.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/MainActivity.java (end of onCreate)</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">        Button btnBookList = findViewById(R.id.btnBookList);</span><span class="line hl">        btnBookList.setOnClickListener(new View.OnClickListener() {</span><span class="line hl">            @Override</span><span class="line hl">            public void onClick(View v) {</span><span class="line hl">                Intent intent = new Intent(MainActivity.this, BookListActivity.class);</span><span class="line hl">                startActivity(intent);</span><span class="line hl">            }</span><span class="line hl">        });</span></code></pre></div>
+</li>
+<li>Replace the content of <strong>activity_book_list.xml</strong>:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_book_list.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span><span class="line hl">&lt;LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"</span><span class="line hl">    xmlns:tools="http://schemas.android.com/tools"</span><span class="line hl">    android:id="@+id/main"</span><span class="line hl">    android:layout_width="match_parent"</span><span class="line hl">    android:layout_height="match_parent"</span><span class="line hl">    android:orientation="vertical"</span><span class="line hl">    tools:context=".BookListActivity"&gt;</span><span class="line hl">&#8203;</span><span class="line hl">    &lt;androidx.recyclerview.widget.RecyclerView</span><span class="line hl">        android:id="@+id/rvBookList"</span><span class="line hl">        android:layout_width="match_parent"</span><span class="line hl">        android:layout_height="match_parent" /&gt;</span><span class="line hl">&#8203;</span><span class="line hl">&lt;/LinearLayout&gt;</span></code></pre></div>
+<aside class="callout tip">
+<p class="callout-title">Tip</p>
+<p>If <code>RecyclerView</code> is red, add the RecyclerView library as you did in Lab Activity 7: an entry in <strong>libs.versions.toml</strong> and <code>implementation(libs.recyclerview)</code> in <strong>build.gradle.kts</strong>, then <strong>Sync Now</strong>.</p>
+</aside>
+</li>
+<li>Design <strong>one row</strong>. Create a new layout resource file named <code>book_list_item</code> (root element <code>LinearLayout</code>) and replace its content:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/book_list_item.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span><span class="line hl">&lt;LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"</span><span class="line hl">    android:layout_width="match_parent"</span><span class="line hl">    android:layout_height="wrap_content"</span><span class="line hl">    android:orientation="vertical"</span><span class="line hl">    android:padding="12dp"&gt;</span><span class="line hl">&#8203;</span><span class="line hl">    &lt;TextView</span><span class="line hl">        android:id="@+id/tvTitle"</span><span class="line hl">        android:layout_width="match_parent"</span><span class="line hl">        android:layout_height="wrap_content"</span><span class="line hl">        android:textSize="18sp"</span><span class="line hl">        android:textStyle="bold" /&gt;</span><span class="line hl">&#8203;</span><span class="line hl">    &lt;TextView</span><span class="line hl">        android:id="@+id/tvAuthor"</span><span class="line hl">        android:layout_width="match_parent"</span><span class="line hl">        android:layout_height="wrap_content"</span><span class="line hl">        android:textStyle="italic" /&gt;</span><span class="line hl">&#8203;</span><span class="line hl">    &lt;TextView</span><span class="line hl">        android:id="@+id/tvDescription"</span><span class="line hl">        android:layout_width="match_parent"</span><span class="line hl">        android:layout_height="wrap_content"</span><span class="line hl">        android:ellipsize="end"</span><span class="line hl">        android:maxLines="1"</span><span class="line hl">        android:textSize="13sp" /&gt;</span><span class="line hl">&#8203;</span><span class="line hl">&lt;/LinearLayout&gt;</span></code></pre></div>
+<p>Keep the root height <code>wrap_content</code>. With <code>match_parent</code>, each row fills the whole screen (you saw this in the Lab Activity 7 bug hunt).</p>
+</li>
+<li>Create a new Java class named <code>BookAdapter</code>. Let Android Studio write the three methods:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p><strong>1.  </strong>Type <code>public class BookAdapter extends RecyclerView.Adapter&lt;BookAdapter.ViewHolder&gt; {</code> and, inside it, the <code>ViewHolder</code> class shown below (with its constructor).</p>
+<p><strong>2.  </strong>Press <strong>Alt + Enter</strong> on the red <code>BookAdapter</code> and choose <strong>Implement methods</strong>. Select all three and press <strong>OK</strong>.</p>
+<p><strong>3.  </strong>Type only the yellow lines inside the methods.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookAdapter.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">public class BookAdapter extends RecyclerView.Adapter&lt;BookAdapter.ViewHolder&gt; {</span><span class="line hl">&#8203;</span><span class="line hl">    private final Context context;</span><span class="line hl">    private final List&lt;Book&gt; books;   // the data, from getAllBooks()</span><span class="line hl">&#8203;</span><span class="line hl">    public BookAdapter(Context context, List&lt;Book&gt; books) {</span><span class="line hl">        this.context = context;</span><span class="line hl">        this.books = books;</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    @NonNull</span><span class="line hl">    @Override</span><span class="line hl">    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {</span><span class="line hl">        View itemView = LayoutInflater.from(context)</span><span class="line hl">                .inflate(R.layout.book_list_item, parent, false);</span><span class="line hl">        return new ViewHolder(itemView);</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    @Override</span><span class="line hl">    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {</span><span class="line hl">        Book book = books.get(position);</span><span class="line hl">        holder.tvTitle.setText(book.getTitle());</span><span class="line cm todo">        // TODO: the author and the description</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    @Override</span><span class="line hl">    public int getItemCount() {</span><span class="line hl">        return books.size();</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    class ViewHolder extends RecyclerView.ViewHolder {</span><span class="line hl">        TextView tvTitle;</span><span class="line hl">        TextView tvAuthor;</span><span class="line hl">        TextView tvDescription;</span><span class="line hl">&#8203;</span><span class="line hl">        public ViewHolder(@NonNull View itemView) {</span><span class="line hl">            super(itemView);</span><span class="line hl">            tvTitle = itemView.findViewById(R.id.tvTitle);</span><span class="line hl">            tvAuthor = itemView.findViewById(R.id.tvAuthor);</span><span class="line hl">            tvDescription = itemView.findViewById(R.id.tvDescription);</span><span class="line hl">        }</span><span class="line hl">    }</span><span class="line hl">}</span></code></pre></div>
+</li>
+<li>Now fill the list in <strong>BookListActivity</strong>. We load the books in <code>onResume()</code>, not in <code>onCreate()</code>:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>For <code>onResume()</code>, type <code>onRes</code> inside the class and pick <strong>onResume()</strong> from the list. Android Studio writes the method with <code>super.onResume();</code>. Type only <code>loadBooks();</code>.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">public class BookListActivity extends AppCompatActivity {</span><span class="line">&#8203;</span><span class="line hl">    private AppDbHelper dbHelper;</span><span class="line hl">    private RecyclerView rvBookList;</span><span class="line hl">    private BookAdapter adapter;</span><span class="line">&#8203;</span><span class="line">    @Override</span><span class="line">    protected void onCreate(Bundle savedInstanceState) {</span><span class="line cm">        // ... the template code stays ...</span><span class="line">&#8203;</span><span class="line hl">        dbHelper = new AppDbHelper(this);</span><span class="line hl">        rvBookList = findViewById(R.id.rvBookList);</span><span class="line hl">        rvBookList.setLayoutManager(new LinearLayoutManager(this));</span><span class="line">    }</span><span class="line">&#8203;</span><span class="line hl">    @Override</span><span class="line hl">    protected void onResume() {</span><span class="line hl">        super.onResume();</span><span class="line hl">        loadBooks();   // read the table every time this screen is shown</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    private void loadBooks() {</span><span class="line hl">        List&lt;Book&gt; books = dbHelper.getAllBooks();</span><span class="line hl">        adapter = new BookAdapter(this, books);</span><span class="line hl">        rvBookList.setAdapter(adapter);</span><span class="line hl">    }</span><span class="line">}</span></code></pre></div>
+<aside class="callout note">
+<p class="callout-title">In a real app</p>
+<p>As in Lab Activity 8, we read the database directly in the Activity. That is fine for a few books. Real apps read large tables <strong>off the main thread</strong>, so the screen never freezes while the query runs.</p>
+</aside>
+</li>
+<li>Run the app, log in, and tap <strong>BOOK LIST</strong>. You should see the three books, as in picture (2).
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>With the app still on the book list, open the Database Inspector and change the <strong>title</strong> of one book (double-click the cell, type, press Enter). Will the list change by itself? What if you go <strong>back</strong> to MainActivity and open the list again? Write it down, then try it.</p>
+</aside>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 3</span></p>
+<p><strong>a.  </strong>Explain what you saw in PREDICT FIRST. What would be different if <code>loadBooks()</code> were called in <code>onCreate()</code>?</p>
+<p><strong>b.  </strong>Compare this Adapter with the one in Lab Activity 7. Which part is different, and which parts are exactly the same?</p>
+</div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Show your book list, and the changed title after you came back to the screen.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-4-the-details-screen" data-minutes="35">
+<h2>Activity 4 – The details screen</h2>
+<p>The details screen shows <strong>one</strong> book. The user long-presses a book and chooses <strong>Details</strong> from a context menu (you built context menus in Lab Activity 6). The list screen sends only the book’s <strong>id</strong>. The details screen reads a fresh copy of that row from the database.</p>
+<figure><img src="assets/img/fig03.png" alt="Screenshot" width="620" loading="lazy"></figure>
+<p class="fig-cap">From the list to the details screen. Only the id travels between the two screens.</p>
+<h3>Step 1: read one book, with a JOIN</h3>
+<ol class="steps">
+<li>The book table has only the <strong>id</strong> of the user who added it. To show the <strong>username</strong>, we join the book row with the users row. Add this method to <strong>AppDbHelper</strong>:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    /** One book with the username of the user who added it, or null. */</span><span class="line hl">    public Book getBookById(long id) {</span><span class="line hl">        SQLiteDatabase db = getReadableDatabase();</span><span class="line hl">        String sql = "SELECT b.*, u." + COL_USERNAME + " AS added_by_name"</span><span class="line hl">                + " FROM " + TABLE_BOOK + " b"</span><span class="line hl">                + " LEFT JOIN " + TABLE_USERS + " u"</span><span class="line hl">                + " ON u." + COL_ID + " = b." + COL_ADDED_BY</span><span class="line hl">                + " WHERE b." + COL_BOOK_ID + " = ?";</span><span class="line cm todo">        Cursor cursor = db.rawQuery(sql, new String[] { ____ });   // the id as a String</span><span class="line hl">&#8203;</span><span class="line hl">        Book book = null;</span><span class="line hl">        if (cursor.moveToFirst()) {</span><span class="line hl">            book = bookFromCursor(cursor);</span><span class="line hl">            int col = cursor.getColumnIndexOrThrow("added_by_name");</span><span class="line hl">            book.setAddedByName(cursor.getString(col));</span><span class="line hl">        }</span><span class="line hl">        cursor.close();</span><span class="line hl">        return book;</span><span class="line hl">    }</span></code></pre></div>
+</li>
+</ol>
+<p>For the book with id 2, the SQL that runs is:</p>
+<div class="code"><div class="code-head"><span class="code-file"></span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">SELECT b.*, u.username AS added_by_name</span><span class="line">FROM book b</span><span class="line">LEFT JOIN users u ON u._id = b.added_by</span><span class="line">WHERE b._id = ?          -- ? is replaced by "2"</span></code></pre></div>
+<p><code>b</code> and <code>u</code> are short names for the two tables. <code>AS added_by_name</code> gives the username column a name that we can ask the Cursor for.</p>
+<h3>Step 2: the context menu</h3>
+<ol class="steps" start="2" style="--start:1">
+<li>Right-click <strong>res</strong>, choose <strong>New › Android Resource File</strong>, name it <code>book_context_menu</code> and set <strong>Resource type</strong> to <strong>Menu</strong>. Replace its content:
+<div class="code"><div class="code-head"><span class="code-file">res/menu/book_context_menu.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span><span class="line hl">&lt;menu xmlns:android="http://schemas.android.com/apk/res/android"&gt;</span><span class="line hl">    &lt;item</span><span class="line hl">        android:id="@+id/menu_details"</span><span class="line hl">        android:title="Details" /&gt;</span><span class="line hl">&lt;/menu&gt;</span></code></pre></div>
+</li>
+<li>In <strong>BookListActivity</strong>, register the RecyclerView for a context menu at the end of <code>onCreate()</code>, and add <code>onCreateContextMenu()</code>:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>Type <code>onCreateCon</code> inside the class and pick <strong>onCreateContextMenu(…)</strong>. Type only the inflate line.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">        rvBookList.setLayoutManager(new LinearLayoutManager(this));</span><span class="line hl">        registerForContextMenu(rvBookList);</span><span class="line">    }</span><span class="line">&#8203;</span><span class="line hl">    @Override</span><span class="line hl">    public void onCreateContextMenu(ContextMenu menu, View v,</span><span class="line hl">                                    ContextMenu.ContextMenuInfo menuInfo) {</span><span class="line hl">        super.onCreateContextMenu(menu, v, menuInfo);</span><span class="line hl">        getMenuInflater().inflate(R.menu.book_context_menu, menu);</span><span class="line hl">    }</span></code></pre></div>
+</li>
+</ol>
+<h3>Step 3: remember which book was long-pressed</h3>
+<p>A context menu on a RecyclerView does <strong>not</strong> tell the Activity which row was pressed. The Adapter must remember it. We save the row’s position when it is long-pressed.</p>
+<ol class="steps" start="4" style="--start:3">
+<li>In <strong>BookAdapter</strong>, add a field, a long-click listener in the ViewHolder constructor, and a method that returns the selected book:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>In the ViewHolder constructor, type <code>itemView.setOnLongClickListener(new On</code>, pick <strong>OnLongClickListener</strong> (android.view.View) and press <strong>Enter</strong>. Type only the two lines inside <code>onLongClick()</code>.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookAdapter.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">    private final List&lt;Book&gt; books;</span><span class="line hl">    private int currentPos = -1;   // the row that was long-pressed</span><span class="line">&#8203;</span><span class="line cm">    // in the ViewHolder constructor, after the three findViewById lines:</span><span class="line hl">            itemView.setOnLongClickListener(new View.OnLongClickListener() {</span><span class="line hl">                @Override</span><span class="line hl">                public boolean onLongClick(View v) {</span><span class="line hl">                    currentPos = getBindingAdapterPosition();   // remember the row</span><span class="line hl">                    return false;   // false: let the context menu open</span><span class="line hl">                }</span><span class="line hl">            });</span><span class="line">&#8203;</span><span class="line cm">    // a new method in BookAdapter (outside the ViewHolder):</span><span class="line hl">    /** The book that was long-pressed, or null. */</span><span class="line hl">    public Book getSelectedItem() {</span><span class="line hl">        if (currentPos &gt;= 0 &amp;&amp; currentPos &lt; books.size()) {</span><span class="line hl">            return books.get(currentPos);</span><span class="line hl">        }</span><span class="line hl">        return null;</span><span class="line hl">    }</span></code></pre></div>
+</li>
+<li>When <strong>Details</strong> is tapped, open the details screen and send the book’s id. First create the screen: <strong>New › Activity › Empty Views Activity</strong>, name <code>BookDetailsActivity</code>. Then add this to <strong>BookListActivity</strong> and fill in the blank:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>Type <code>onContextI</code> and pick <strong>onContextItemSelected(…)</strong>. Android Studio writes the method with <code>return super.onContextItemSelected(item);</code>. Type the lines above that return.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    @Override</span><span class="line hl">    public boolean onContextItemSelected(@NonNull MenuItem item) {</span><span class="line hl">        Book selected = adapter.getSelectedItem();</span><span class="line hl">        if (item.getItemId() == R.id.menu_details &amp;&amp; selected != null) {</span><span class="line hl">            Intent intent = new Intent(this, BookDetailsActivity.class);</span><span class="line cm todo">            intent.putExtra("book_id", ____);   // send only the id</span><span class="line hl">            startActivity(intent);</span><span class="line hl">            return true;</span><span class="line hl">        }</span><span class="line hl">        return super.onContextItemSelected(item);</span><span class="line hl">    }</span></code></pre></div>
+</li>
+</ol>
+<h3>Step 4: the details screen</h3>
+<ol class="steps" start="6" style="--start:5">
+<li>Replace the content of <strong>activity_book_details.xml</strong>:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_book_details.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span><span class="line hl">&lt;LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"</span><span class="line hl">    xmlns:tools="http://schemas.android.com/tools"</span><span class="line hl">    android:id="@+id/main"</span><span class="line hl">    android:layout_width="match_parent"</span><span class="line hl">    android:layout_height="match_parent"</span><span class="line hl">    android:orientation="vertical"</span><span class="line hl">    android:padding="16dp"</span><span class="line hl">    tools:context=".BookDetailsActivity"&gt;</span><span class="line hl">&#8203;</span><span class="line hl">    &lt;TextView android:id="@+id/tvTitle"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">        android:textSize="22sp" android:textStyle="bold" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvAuthor"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">        android:paddingBottom="12dp" android:textSize="16sp" android:textStyle="italic" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvIsbn"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvYear"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvAddedBy"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvCreatedAt"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">        android:paddingBottom="12dp" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvDescription"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content" /&gt;</span><span class="line hl">&#8203;</span><span class="line hl">&lt;/LinearLayout&gt;</span></code></pre></div>
+</li>
+<li>In <strong>BookDetailsActivity</strong>, read the id, ask the database for the book, and show it. Complete the TODO.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookDetailsActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">    @Override</span><span class="line">    protected void onCreate(Bundle savedInstanceState) {</span><span class="line cm">        // ... the template code stays ...</span><span class="line">&#8203;</span><span class="line hl">        // the id sent by BookListActivity, or -1 if there is none</span><span class="line hl">        long bookId = getIntent().getLongExtra("book_id", -1);</span><span class="line hl">&#8203;</span><span class="line hl">        AppDbHelper dbHelper = new AppDbHelper(this);</span><span class="line hl">        Book book = dbHelper.getBookById(bookId);</span><span class="line hl">        if (book == null) {               // no id, or the book was deleted</span><span class="line hl">            Toast.makeText(this, "Book not found", Toast.LENGTH_LONG).show();</span><span class="line hl">            finish();</span><span class="line hl">            return;</span><span class="line hl">        }</span><span class="line hl">        showBook(book);</span><span class="line">    }</span><span class="line">&#8203;</span><span class="line hl">    private void showBook(Book book) {</span><span class="line hl">        TextView tvTitle = findViewById(R.id.tvTitle);</span><span class="line hl">        TextView tvAuthor = findViewById(R.id.tvAuthor);</span><span class="line hl">        TextView tvIsbn = findViewById(R.id.tvIsbn);</span><span class="line hl">        TextView tvYear = findViewById(R.id.tvYear);</span><span class="line hl">        TextView tvAddedBy = findViewById(R.id.tvAddedBy);</span><span class="line hl">        TextView tvCreatedAt = findViewById(R.id.tvCreatedAt);</span><span class="line hl">        TextView tvDescription = findViewById(R.id.tvDescription);</span><span class="line hl">&#8203;</span><span class="line hl">        tvTitle.setText(book.getTitle());</span><span class="line hl">        tvAuthor.setText(book.getAuthor());</span><span class="line cm todo">        // TODO: "ISBN: ..." and "Year: ..."</span><span class="line hl">        tvDescription.setText(book.getDescription());</span><span class="line hl">&#8203;</span><span class="line hl">        String who = book.getAddedByName();</span><span class="line hl">        if (who == null) {</span><span class="line hl">            who = "unknown";              // added_by is NULL</span><span class="line hl">        }</span><span class="line hl">        tvAddedBy.setText("Added by: " + who);</span><span class="line hl">        tvCreatedAt.setText("Added on: " + formatDate(book.getCreatedAt()));</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    /** created_at is a number of milliseconds. */</span><span class="line hl">    private String formatDate(long millis) {</span><span class="line hl">        SimpleDateFormat sdf = new SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault());</span><span class="line hl">        return sdf.format(new Date(millis));</span><span class="line hl">    }</span></code></pre></div>
+<aside class="callout tip">
+<p class="callout-title">Tip</p>
+<p><code>Date</code> must come from <strong>java.util</strong>, not java.sql. Check the import that Alt + Enter adds.</p>
+</aside>
+</li>
+<li>Run the app. Open the list, long-press <strong>SQL in 10 Minutes</strong> and tap <strong>Details</strong>. You should see picture (4). Go back and open a <strong>different</strong> book: the details must change.
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>In the Database Inspector, set <strong>added_by</strong> of one book to <strong>NULL</strong> (right-click the cell). Open its details. Will the screen open? What will it show for <strong>Added by</strong>?</p>
+</aside>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 4</span></p>
+<p><strong>a.  </strong>Explain what you saw. What would happen with an inner <code>JOIN</code> instead of a <code>LEFT JOIN</code>?</p>
+<p><strong>b.  </strong>Why does the list send only the <strong>id</strong>, instead of the whole Book object? Think about what may happen to the row after the list was loaded.</p>
+<p><strong>c.  </strong>Why must <code>onLongClick()</code> return <code>false</code>? Try <code>true</code> and see.</p>
+</div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Open the details of two different books, and show "Added by: unknown" for the book whose added_by is NULL.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-5-bug-hunt" data-minutes="15">
+<h2>Activity 5 – Bug hunt</h2>
+<p>Each snippet below has <strong>one</strong> change from your working app. First write down what you think happens: a crash, an empty or short list, the wrong book, or no change. Then try the ones we pick in class, and compare.</p>
+<div class="table-wrap"><table>
+<thead><tr><th><strong>#</strong></th><th><strong>The change</strong></th><th><strong>My prediction</strong></th><th><strong>What really happens</strong></th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>DB_VERSION</code> is still <strong>1</strong> after the book table is added. You tap <strong>BOOK LIST</strong> on a phone that has the Lab 8 database.</td><td></td><td></td></tr>
+<tr><td>2</td><td>In <code>getAllBooks()</code>: <code>if (cursor.moveToFirst())</code> instead of <code>while (cursor.moveToNext())</code>.</td><td></td><td></td></tr>
+<tr><td>3</td><td>The <code>rvBookList.setLayoutManager(…)</code> line is deleted.</td><td></td><td></td></tr>
+<tr><td>4</td><td>In <code>onLongClick()</code>: <code>return true;</code></td><td></td><td></td></tr>
+<tr><td>5</td><td>In BookDetailsActivity: <code>getIntExtra("book_id", -1)</code> instead of <code>getLongExtra</code>.</td><td></td><td></td></tr>
+<tr><td>6</td><td>In BookListActivity: <code>loadBooks()</code> is moved from <code>onResume()</code> to <code>onCreate()</code>. You change a title in the Database Inspector and come back to the list.</td><td></td><td></td></tr>
+</tbody>
+</table></div>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 5</span></p>
+<p><strong>a.  </strong>Which bugs crash the app, and which ones only show wrong data? For bug 5, why does the app not crash, even though the id was put as a <code>long</code>?</p>
+<p><strong>b.  </strong>For bug 1, write down <strong>two</strong> ways to fix it. Which one would you use if real users already had your app?</p>
+</div>
+</section>
+
+<section class="step" id="post-lab" data-minutes="60">
+<h2>Post-Lab</h2>
+<p>Start from the app you built in this lab and make these changes:</p>
+<ol class="steps">
+<li>Add a book whose <strong>title is your own name</strong>, directly in the Database Inspector. Open the book list in the app and check that your book is shown, and that its details screen opens.
+</li>
+<li>Change <code>getAllBooks()</code> so the list is sorted by <strong>title, A to Z</strong>. Sort in the <strong>SQL query</strong>, not in Java.
+<figure><img src="assets/img/fig04.png" alt="Screenshot" width="170" loading="lazy"></figure>
+</li>
+</ol>
+<p>Submit your <strong>AppDbHelper.java</strong>, and screenshots of the app showing: the sorted book list with your book, and the details screen of your book.</p>
+</section>
+  </main>
+</div>
+<div class="nav">
+  <button class="back" id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>Back</button>
+  <button class="next" id="next" type="button">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg></button>
+</div>
+<script src="assets/codelab.js?v=2"></script>
+</body>
+</html>
