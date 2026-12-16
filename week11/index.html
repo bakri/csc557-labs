@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Create and Delete Lab</title>
+<meta name="description" content="Week 11 lab for CSC557 Mobile Programming: a new column with onUpgrade, inserting a book from a form with a date picker, and deleting a book after a confirmation dialog in SQLite (Java, XML Views).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/codelab.css?v=2">
+<style>.line.cm { color: var(--muted); font-style: italic; }
+.line.todo { color: #b3261e; font-style: normal; font-weight: 600; background: rgba(179,38,30,.10); }
+@media (prefers-color-scheme: dark) { .line.todo { color: #f2b8b5; background: rgba(242,184,181,.12); } }
+.callout.type { background: #e0f4f5; border-color: #00838f; }
+.callout.type .callout-title { color: #006064; }
+@media (prefers-color-scheme: dark) { .callout.type { background: rgba(0,131,143,.16); } .callout.type .callout-title { color: #80deea; } }
+.fig-cap { text-align: center; color: var(--muted); font-size: .88em; font-style: italic; margin-top: -6px; }</style>
+</head>
+<body data-title="Create and Delete Lab">
+<header class="topbar">
+  <button class="menu-btn" id="menu" type="button" aria-label="Show steps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+  <div class="topbar-title"><h1>Create and Delete Lab</h1><div class="course">CSC557 Mobile Programming · Week 11</div></div>
+  <div class="remaining"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/></svg><span><span id="remaining-min">0</span> min<span class="txt-long"> remaining</span></span></div>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Lab steps"><ol class="toc" id="toc"></ol></nav>
+  <div class="scrim" id="scrim"></div>
+  <main>
+<section class="step" id="introduction" data-minutes="5">
+<h2>Introduction</h2>
+<p class="eyebrow">Lab Activity 10 · Week 11 · CSC557 Mobile Programming</p>
+<h3>Objectives</h3>
+<ul class="checklist">
+<li>Adding a column to a table that already holds data (<code>ALTER TABLE</code>, version 3)</li><li>Inserting a record from a form with <code>insert()</code>, and checking the new id</li><li>Deleting the selected record with <code>delete()</code>, after the user confirms</li><li>Refreshing the list after the data changes</li>
+</ul>
+<p><strong>Duration:</strong> 2 hours. <strong>You need:</strong> your <strong>UserLogin</strong> project from Lab Activity 9, with the book list and the details screen working.</p>
+<div class="table-wrap"><table class="marks">
+<thead><tr><th><strong>Part</strong></th><th><strong>What you do</strong></th><th><strong>Time</strong></th><th><strong>Marks</strong></th></tr></thead>
+<tbody>
+<tr><td>Activity 1: A new column</td><td>Add updated_at with ALTER TABLE (version 3)</td><td>20 min</td><td>–</td></tr>
+<tr><td>Activity 2: Insert a book</td><td>The addBook() method in AppDbHelper</td><td>10 min</td><td>–</td></tr>
+<tr><td>Activity 3: The Add Book form</td><td>An Add button, a form with a date picker, and Save</td><td>40 min</td><td>–</td></tr>
+<tr><td>Activity 4: Delete a book</td><td>A Delete menu item, a confirm dialog and deleteBook()</td><td>30 min</td><td>–</td></tr>
+<tr><td>Activity 5: Bug hunt</td><td>Predict what six broken snippets do</td><td>20 min</td><td>–</td></tr>
+<tr><td>Post-Lab (after the lab)</td><td>Check the year before saving</td><td>–</td><td>10</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td><strong>120 min</strong></td><td><strong>10</strong></td></tr>
+</tbody>
+</table></div>
+<p>The questions in the activities are for class discussion and are not marked. Only the Post-Lab is marked (10 marks).</p>
+<p>The boxes and colours are the same as in the last two labs: <strong>yellow</strong> code is given, <strong>red</strong> is a TODO or a <code>____</code> blank for you, <strong>grey</strong> is code that is already in the file.</p>
+<h3>The big picture</h3>
+<p>So far the app only <strong>reads</strong> the database: it checks a login, lists the books and shows one book. In this lab we add the two operations that <strong>change</strong> the data: <strong>Create</strong> (a form that adds a book) and <strong>Delete</strong> (a menu item that removes one). Both are a single call in AppDbHelper.</p>
+<figure><img src="assets/img/fig01.png" alt="Screenshot" width="470" loading="lazy"></figure>
+<p class="fig-cap">What you will build: (1) an Add button on the list, (2) the form, (3) Delete with a confirm dialog</p>
+<div class="table-wrap"><table>
+<thead><tr><th><strong>Operation</strong></th><th><strong>AppDbHelper method</strong></th><th><strong>SQLite call</strong></th><th><strong>It returns</strong></th></tr></thead>
+<tbody>
+<tr><td>Create</td><td><code>addBook(Book book)</code></td><td><code>db.insert(…)</code></td><td>the new <code>_id</code>, or <strong>-1</strong> if it failed</td></tr>
+<tr><td>Read</td><td><code>getAllBooks()</code>, <code>getBookById(id)</code></td><td><code>db.query(…)</code>, <code>db.rawQuery(…)</code></td><td>a <code>Cursor</code> (Lab Activity 9)</td></tr>
+<tr><td>Delete</td><td><code>deleteBook(long id)</code></td><td><code>db.delete(…)</code></td><td>how many rows were deleted</td></tr>
+</tbody>
+</table></div>
+<aside class="callout note">
+<p class="callout-title">What you need to change data</p>
+<p><strong>1.  Check the input first.</strong> Do not touch the database when the form is not valid.</p>
+<p><strong>2.  Write one row</strong> with <code>ContentValues</code> and <code>insert()</code>, or remove rows with <code>delete()</code> and a <code>WHERE … = ?</code>.</p>
+<p><strong>3.  Check what comes back:</strong> -1 from <code>insert()</code> and 0 from <code>delete()</code> mean nothing was changed. These calls do <strong>not</strong> throw an exception.</p>
+<p><strong>4.  Ask before deleting.</strong> A delete cannot be undone.</p>
+<p><strong>5.  Show the new data.</strong> Read the table again so the list matches the database.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-1-a-new-column" data-minutes="20">
+<h2>Activity 1 – A new column</h2>
+<p>Each book records when it was created. We will soon edit books, so it should also record when it was <strong>last changed</strong>. The book table already holds data on every phone, so we do not create it again: we <strong>add a column</strong> with <code>ALTER TABLE</code>. This is database version <strong>3</strong>.</p>
+<ol class="steps">
+<li>In <strong>AppDbHelper</strong>, change the version, add the column name under the other book columns, and add the ALTER statement under <code>CREATE_BOOK</code>:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm todo">    private static final int DB_VERSION = ____;   // was 2</span><span class="line">&#8203;</span><span class="line cm">    // ... under COL_CREATED_AT:</span><span class="line hl">    public static final String COL_UPDATED_AT = "updated_at";</span><span class="line">&#8203;</span><span class="line cm">    // ... under CREATE_BOOK:</span><span class="line hl">    private static final String ADD_UPDATED_AT =</span><span class="line hl">            "ALTER TABLE " + TABLE_BOOK + " ADD COLUMN " + COL_UPDATED_AT + " INTEGER";</span></code></pre></div>
+</li>
+<li>Run the change in <strong>both</strong> <code>onCreate()</code> and <code>onUpgrade()</code>. A new installation runs <code>onCreate()</code>, which now replays the whole history in order: the book table is created as in version 2, then the column is added. An old installation runs only the steps it is missing.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">    @Override</span><span class="line">    public void onCreate(SQLiteDatabase db) {</span><span class="line">        db.execSQL(CREATE_USERS);</span><span class="line cm">        // ... the three insertUser(...) lines stay ...</span><span class="line">        createBookTable(db);           // version 2</span><span class="line hl">        db.execSQL(ADD_UPDATED_AT);    // version 3</span><span class="line">    }</span><span class="line">&#8203;</span><span class="line">    @Override</span><span class="line">    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {</span><span class="line">        if (oldVersion &lt; 2) {</span><span class="line">            createBookTable(db);</span><span class="line">        }</span><span class="line hl">        if (oldVersion &lt; 3) {</span><span class="line hl">            db.execSQL(ADD_UPDATED_AT);</span><span class="line hl">        }</span><span class="line">    }</span></code></pre></div>
+<aside class="callout warning">
+<p class="callout-title">Do not add updated_at to CREATE_BOOK as well</p>
+<p>Each change to the tables is written <strong>once</strong>. If the column is in <code>CREATE_BOOK</code> and the ALTER also runs, SQLite tries to add the same column twice and stops with <strong>duplicate column name: updated_at</strong>.</p>
+</aside>
+</li>
+<li>In <strong>Book.java</strong>, add the field. Then generate its getter and setter with <strong>Alt + Insert › Getter and Setter</strong> (select only <code>updatedAt</code>).
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/Book.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">    private long createdAt;</span><span class="line hl">    private long updatedAt;</span></code></pre></div>
+</li>
+<li>In <code>bookFromCursor()</code> in AppDbHelper, read the new column under <code>created_at</code>:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java (in bookFromCursor)</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">        book.setCreatedAt(cursor.getLong(cursor.getColumnIndexOrThrow(COL_CREATED_AT)));</span><span class="line cm todo">        // TODO: setUpdatedAt(...) from COL_UPDATED_AT, in the same way</span></code></pre></div>
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>The three books were added before the column existed. What will their <code>updated_at</code> hold after the upgrade: 0, the time of the upgrade, or NULL?</p>
+</aside>
+</li>
+<li>Run the app. In the <strong>Database Inspector</strong>, check that the book table has the new column, that the three books are still there, and what their <code>updated_at</code> holds.
+<figure><img src="assets/img/fig02.png" alt="Screenshot" width="560" loading="lazy"></figure>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 1</span></p>
+<p><strong>a.  </strong>Name the steps that run on (i) a phone that still has database version 1, and (ii) a phone that installs the app for the first time today. Do they end up with the same tables?</p>
+<p><strong>b.  </strong><code>updated_at</code> is NULL in the old rows, but <code>getLong()</code> gives 0. Why? How could the app tell "never updated" apart from a real date?</p>
+</div>
+</section>
+
+<section class="step" id="activity-2-insert-a-book" data-minutes="10">
+<h2>Activity 2 – Insert a book</h2>
+<p>Inserting is one call. Every value goes into a <code>ContentValues</code> (column → value), and SQLite writes it as one row. <code>insert()</code> returns the <code>_id</code> that SQLite gave the new row.</p>
+<ol class="steps">
+<li>Add this method to <strong>AppDbHelper</strong>, under <code>getBookById()</code>. Fill in the blank: a new book is created and last changed at the same moment.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    /** Adds a book. Returns the new _id, or -1 when the insert failed. */</span><span class="line hl">    public long addBook(Book book) {</span><span class="line hl">        ContentValues values = new ContentValues();</span><span class="line hl">        values.put(COL_TITLE, book.getTitle());</span><span class="line hl">        values.put(COL_AUTHOR, book.getAuthor());</span><span class="line hl">        values.put(COL_ISBN, book.getIsbn());</span><span class="line hl">        values.put(COL_YEAR, book.getYear());</span><span class="line hl">        values.put(COL_DESCRIPTION, book.getDescription());</span><span class="line hl">        values.put(COL_ADDED_BY, book.getAddedBy());</span><span class="line hl">        values.put(COL_CREATED_AT, book.getCreatedAt());</span><span class="line cm todo">        values.put(COL_UPDATED_AT, ____);</span><span class="line hl">&#8203;</span><span class="line hl">        SQLiteDatabase db = getWritableDatabase();</span><span class="line hl">        return db.insert(TABLE_BOOK, null, values);</span><span class="line hl">    }</span></code></pre></div>
+<p>We do not put <code>_id</code> in <code>values</code>. The column is <code>INTEGER PRIMARY KEY</code>, so SQLite chooses the next number itself.</p>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>insert() does not throw an exception</span></p>
+<p>When the row is rejected, for example a NOT NULL column is empty, <code>insert()</code> writes an error in Logcat and returns <strong>-1</strong>. If you do not check it, the user sees "saved" while nothing was saved.</p>
+</div>
+</section>
+
+<section class="step" id="activity-3-the-add-book-form" data-minutes="40">
+<h2>Activity 3 – The Add Book form</h2>
+<p>The form opens from a floating <strong>+</strong> button on the list. Saving builds a <code>Book</code> from the form and passes it to <code>addBook()</code>.</p>
+<h3>Step 1: the Add button</h3>
+<ol class="steps">
+<li>The button needs an icon. Right-click <strong>res/drawable</strong> and choose <strong>New › Vector Asset</strong>. Click the <strong>Clip art</strong> icon, search for <code>add</code>, choose <strong>Add</strong>, set the name to <code>ic_add</code>, then click <strong>Next</strong> and <strong>Finish</strong>.
+</li>
+<li>A floating button sits <strong>on top of</strong> the list, so the list screen needs a layout that lets views overlap. Open <strong>activity_book_list.xml</strong>: change <code>LinearLayout</code> to <code>FrameLayout</code> (the opening and the closing tag), delete the <code>android:orientation</code> line, and add the button after the RecyclerView:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_book_list.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm todo">&lt;FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"</span><span class="line cm">    ... android:id="@+id/main" and the other attributes stay ...</span><span class="line">&#8203;</span><span class="line cm">    &lt;androidx.recyclerview.widget.RecyclerView ... /&gt;</span><span class="line">&#8203;</span><span class="line hl">    &lt;com.google.android.material.floatingactionbutton.FloatingActionButton</span><span class="line hl">        android:id="@+id/fabAdd"</span><span class="line hl">        android:layout_width="wrap_content"</span><span class="line hl">        android:layout_height="wrap_content"</span><span class="line hl">        android:layout_gravity="bottom|end"</span><span class="line hl">        android:layout_margin="16dp"</span><span class="line hl">        android:contentDescription="Add a book"</span><span class="line hl">        android:src="@drawable/ic_add" /&gt;</span><span class="line">&#8203;</span><span class="line cm todo">&lt;/FrameLayout&gt;</span></code></pre></div>
+</li>
+<li>Create the form screen: <strong>New › Activity › Empty Views Activity</strong>, name <code>NewBookActivity</code>. Then, in <strong>BookListActivity</strong>, open it from the button. Add this at the end of <code>onCreate()</code>:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>Type <code>fabAdd.setOnClickListener(new On</code>, pick <strong>OnClickListener</strong> (android.view.View) and press <strong>Enter</strong>. Type only the two lines inside <code>onClick()</code>.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java (end of onCreate)</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">        FloatingActionButton fabAdd = findViewById(R.id.fabAdd);</span><span class="line hl">        fabAdd.setOnClickListener(new View.OnClickListener() {</span><span class="line hl">            @Override</span><span class="line hl">            public void onClick(View v) {</span><span class="line hl">                Intent intent = new Intent(BookListActivity.this, NewBookActivity.class);</span><span class="line hl">                startActivity(intent);</span><span class="line hl">            }</span><span class="line hl">        });</span></code></pre></div>
+</li>
+</ol>
+<h3>Step 2: the form</h3>
+<ol class="steps" start="4" style="--start:3">
+<li>Replace the content of <strong>activity_new_book.xml</strong>. The form is inside a <code>ScrollView</code>, so it still works when the keyboard covers half the screen (week 6 lab).
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_new_book.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">&lt;?xml version="1.0" encoding="utf-8"?&gt;</span><span class="line hl">&lt;ScrollView xmlns:android="http://schemas.android.com/apk/res/android"</span><span class="line hl">    xmlns:tools="http://schemas.android.com/tools"</span><span class="line hl">    android:id="@+id/main"</span><span class="line hl">    android:layout_width="match_parent"</span><span class="line hl">    android:layout_height="match_parent"</span><span class="line hl">    tools:context=".NewBookActivity"&gt;</span><span class="line hl">&#8203;</span><span class="line hl">    &lt;LinearLayout</span><span class="line hl">        android:layout_width="match_parent"</span><span class="line hl">        android:layout_height="wrap_content"</span><span class="line hl">        android:orientation="vertical"</span><span class="line hl">        android:padding="16dp"&gt;</span><span class="line hl">&#8203;</span><span class="line hl">        &lt;EditText android:id="@+id/edtTitle"</span><span class="line hl">            android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">            android:hint="Title" android:inputType="text" /&gt;</span><span class="line hl">        &lt;EditText android:id="@+id/edtAuthor"</span><span class="line hl">            android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">            android:hint="Author" android:inputType="textPersonName" /&gt;</span><span class="line hl">        &lt;EditText android:id="@+id/edtIsbn"</span><span class="line hl">            android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">            android:hint="ISBN" android:inputType="number" /&gt;</span><span class="line cm todo">        &lt;!-- TODO: an EditText with id edtYear, hint "Year", numbers only --&gt;</span><span class="line hl">        &lt;EditText android:id="@+id/edtDescription"</span><span class="line hl">            android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">            android:hint="Description" android:inputType="textMultiLine" android:lines="3" /&gt;</span><span class="line hl">&#8203;</span><span class="line hl">        &lt;LinearLayout</span><span class="line hl">            android:layout_width="match_parent"</span><span class="line hl">            android:layout_height="wrap_content"</span><span class="line hl">            android:layout_marginTop="12dp"</span><span class="line hl">            android:gravity="center_vertical"</span><span class="line hl">            android:orientation="horizontal"&gt;</span><span class="line hl">&#8203;</span><span class="line hl">            &lt;Button android:id="@+id/btnPickDate"</span><span class="line hl">                style="@style/Widget.Material3.Button.OutlinedButton"</span><span class="line hl">                android:layout_width="wrap_content" android:layout_height="wrap_content"</span><span class="line hl">                android:text="PICK DATE" /&gt;</span><span class="line hl">            &lt;TextView android:id="@+id/tvDate"</span><span class="line hl">                android:layout_width="wrap_content" android:layout_height="wrap_content"</span><span class="line hl">                android:paddingStart="12dp" /&gt;</span><span class="line hl">        &lt;/LinearLayout&gt;</span><span class="line hl">&#8203;</span><span class="line hl">        &lt;Button android:id="@+id/btnSave"</span><span class="line hl">            android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">            android:layout_marginTop="16dp" android:text="SAVE" /&gt;</span><span class="line hl">    &lt;/LinearLayout&gt;</span><span class="line hl">&lt;/ScrollView&gt;</span></code></pre></div>
+<p>The date the user picks becomes <code>created_at</code>. The user is never asked for <code>updated_at</code>: <code>addBook()</code> copies <code>created_at</code> into it.</p>
+</li>
+<li>In <strong>NewBookActivity</strong>, add the fields and connect the views in <code>onCreate()</code>:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>For each of the two buttons, type <code>btnPickDate.setOnClickListener(new On</code> (then <code>btnSave…</code>), pick <strong>OnClickListener</strong> (android.view.View) and press <strong>Enter</strong>. Type only the one line inside <code>onClick()</code>. <code>pickDate()</code> and <code>saveBook()</code> stay red until the next steps.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/NewBookActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">public class NewBookActivity extends AppCompatActivity {</span><span class="line">&#8203;</span><span class="line hl">    private EditText edtTitle, edtAuthor, edtIsbn, edtYear, edtDescription;</span><span class="line hl">    private TextView tvDate;</span><span class="line hl">    private AppDbHelper dbHelper;</span><span class="line hl">    private long createdAt = System.currentTimeMillis();   // today, until a date is picked</span><span class="line">&#8203;</span><span class="line">    @Override</span><span class="line">    protected void onCreate(Bundle savedInstanceState) {</span><span class="line cm">        // ... the template code stays ...</span><span class="line">&#8203;</span><span class="line hl">        dbHelper = new AppDbHelper(this);</span><span class="line hl">        edtTitle = findViewById(R.id.edtTitle);</span><span class="line hl">        edtAuthor = findViewById(R.id.edtAuthor);</span><span class="line hl">        edtIsbn = findViewById(R.id.edtIsbn);</span><span class="line hl">        edtYear = findViewById(R.id.edtYear);</span><span class="line hl">        edtDescription = findViewById(R.id.edtDescription);</span><span class="line hl">        tvDate = findViewById(R.id.tvDate);</span><span class="line hl">        showDate();</span><span class="line hl">&#8203;</span><span class="line hl">        Button btnPickDate = findViewById(R.id.btnPickDate);</span><span class="line hl">        btnPickDate.setOnClickListener(new View.OnClickListener() {</span><span class="line hl">            @Override</span><span class="line hl">            public void onClick(View v) {</span><span class="line hl">                pickDate();</span><span class="line hl">            }</span><span class="line hl">        });</span><span class="line hl">&#8203;</span><span class="line hl">        Button btnSave = findViewById(R.id.btnSave);</span><span class="line hl">        btnSave.setOnClickListener(new View.OnClickListener() {</span><span class="line hl">            @Override</span><span class="line hl">            public void onClick(View v) {</span><span class="line hl">                saveBook();</span><span class="line hl">            }</span><span class="line hl">        });</span><span class="line">    }</span></code></pre></div>
+</li>
+</ol>
+<h3>Step 3: the date picker</h3>
+<p>In the week 6 lab you used a <code>DatePickerFragment</code>. Here we show a <code>DatePickerDialog</code> directly from the Activity: it needs a listener, and the year, month and day to start on.</p>
+<ol class="steps" start="6" style="--start:5">
+<li>Add <code>pickDate()</code> and <code>showDate()</code> to <strong>NewBookActivity</strong>:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>Inside <code>new DatePickerDialog(this, </code>, type <code>new On</code> and pick <strong>OnDateSetListener</strong> (DatePickerDialog). Android Studio writes <code>onDateSet()</code>. Type only the four lines inside it.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/NewBookActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    private void pickDate() {</span><span class="line hl">        Calendar c = Calendar.getInstance();</span><span class="line hl">        c.setTimeInMillis(createdAt);              // open on the date shown now</span><span class="line hl">&#8203;</span><span class="line hl">        DatePickerDialog dialog = new DatePickerDialog(this,</span><span class="line hl">                new DatePickerDialog.OnDateSetListener() {</span><span class="line hl">                    @Override</span><span class="line hl">                    public void onDateSet(DatePicker view, int year,</span><span class="line hl">                                          int month, int dayOfMonth) {</span><span class="line hl">                        Calendar picked = Calendar.getInstance();</span><span class="line hl">                        picked.set(year, month, dayOfMonth);   // month: 0 = January</span><span class="line hl">                        createdAt = picked.getTimeInMillis();</span><span class="line hl">                        showDate();</span><span class="line hl">                    }</span><span class="line hl">                },</span><span class="line hl">                c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH));</span><span class="line hl">        dialog.show();</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    private void showDate() {</span><span class="line hl">        SimpleDateFormat sdf = new SimpleDateFormat("d MMM yyyy", Locale.getDefault());</span><span class="line hl">        tvDate.setText(sdf.format(new Date(createdAt)));</span><span class="line hl">    }</span></code></pre></div>
+<aside class="callout tip">
+<p class="callout-title">Tip</p>
+<p>The month is counted from <strong>0</strong> (January) to <strong>11</strong> (December), both in <code>DatePicker</code> and in <code>Calendar</code>. Pass it straight through. Add 1 only if you print the month number yourself.</p>
+</aside>
+</li>
+</ol>
+<h3>Step 4: save the book</h3>
+<ol class="steps" start="7" style="--start:6">
+<li>Add <code>saveBook()</code> and <code>parseYear()</code>. The book records <strong>who</strong> added it: the user saved in the session (Lab Activity 8). Complete the TODO.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/NewBookActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    private void saveBook() {</span><span class="line hl">        // 1. check the form: the title is required</span><span class="line hl">        String title = edtTitle.getText().toString().trim();</span><span class="line hl">        if (title.isEmpty()) {</span><span class="line hl">            edtTitle.setError("Title is required");</span><span class="line hl">            edtTitle.requestFocus();</span><span class="line hl">            return;                                   // the database is not touched</span><span class="line hl">        }</span><span class="line hl">&#8203;</span><span class="line hl">        // 2. build the Book</span><span class="line hl">        User user = new SharedPrefManager(this).getUser();   // who is adding it</span><span class="line hl">        Book book = new Book();</span><span class="line hl">        book.setTitle(title);</span><span class="line cm todo">        // TODO: author, ISBN and description, each with .getText().toString().trim()</span><span class="line hl">        book.setYear(parseYear(edtYear.getText().toString()));</span><span class="line hl">        book.setAddedBy(user.getId());</span><span class="line hl">        book.setCreatedAt(createdAt);</span><span class="line hl">&#8203;</span><span class="line hl">        // 3. write it, and check the result</span><span class="line hl">        long newId = dbHelper.addBook(book);</span><span class="line hl">        if (newId == -1) {</span><span class="line hl">            Toast.makeText(this, "Could not save the book", Toast.LENGTH_LONG).show();</span><span class="line hl">            return;</span><span class="line hl">        }</span><span class="line hl">        Toast.makeText(this, "Book saved", Toast.LENGTH_SHORT).show();</span><span class="line hl">        finish();                                     // back to the list</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    /** An empty or wrong year becomes 0 instead of a crash. */</span><span class="line hl">    private int parseYear(String text) {</span><span class="line hl">        try {</span><span class="line hl">            return Integer.parseInt(text.trim());</span><span class="line hl">        } catch (NumberFormatException e) {</span><span class="line hl">            return 0;</span><span class="line hl">        }</span><span class="line hl">    }</span></code></pre></div>
+<aside class="callout note">
+<p class="callout-title">In a real app</p>
+<p>As in the last two labs, <code>addBook()</code> runs directly in the Activity. That is fine for one small row. Real apps write to the database <strong>off the main thread</strong>.</p>
+</aside>
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p><code>saveBook()</code> ends with <code>finish()</code> and has <strong>no</strong> code to refresh the list. Will the new book appear in the list when you come back? Which method from Lab Activity 9 decides this?</p>
+</aside>
+</li>
+<li>Run the app. Open the list, tap <strong>+</strong>, fill in the form, pick a date and tap <strong>SAVE</strong>. Then:
+<ul><li>Check that the new book is at the end of the list, and that its <strong>details</strong> screen shows <strong>Added by:</strong> with your username.</li></ul>
+<ul><li>In the Database Inspector, check the new row: <code>created_at</code> and <code>updated_at</code> hold the <strong>same</strong> number, and <code>added_by</code> is the <code>_id</code> of the user you logged in as.</li></ul>
+<ul><li>Tap SAVE with an <strong>empty title</strong>. The error must appear and no row may be added.</li></ul>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 3</span></p>
+<p><strong>a.  </strong>Explain your answer to PREDICT FIRST. What would you need to add if the list were loaded in <code>onCreate()</code>?</p>
+<p><strong>b.  </strong>Why does the form read the user from <code>SharedPrefManager</code> instead of asking the user to type their name?</p>
+</div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Add one book, show it in the list, and show its row in the Database Inspector.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-4-delete-a-book" data-minutes="30">
+<h2>Activity 4 – Delete a book</h2>
+<p>Delete needs no new screen. It becomes a second item in the context menu from Lab Activity 9. <code>delete()</code> returns how many rows it removed: 1 when the book was deleted, 0 when there was no book with that id.</p>
+<ol class="steps">
+<li>Add this method to <strong>AppDbHelper</strong>. Fill in the WHERE clause, as in <code>login()</code>:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    /** Deletes one book. Returns the number of rows deleted (1 or 0). */</span><span class="line hl">    public int deleteBook(long id) {</span><span class="line hl">        SQLiteDatabase db = getWritableDatabase();</span><span class="line cm todo">        String where = ____;                          // DELETE FROM book WHERE _id = ?</span><span class="line hl">        String[] args = { String.valueOf(id) };</span><span class="line hl">        return db.delete(TABLE_BOOK, where, args);</span><span class="line hl">    }</span></code></pre></div>
+<aside class="callout warning">
+<p class="callout-title">Never pass null as the WHERE clause</p>
+<p><code>db.delete(TABLE_BOOK, null, null)</code> deletes <strong>every</strong> book in the table. Always delete by the <code>_id</code>, with a <code>?</code>.</p>
+</aside>
+</li>
+<li>Add a second item to <strong>book_context_menu.xml</strong>, after Details:
+<div class="code"><div class="code-head"><span class="code-file">res/menu/book_context_menu.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">    &lt;item android:id="@+id/menu_details" android:title="Details" /&gt;</span><span class="line hl">    &lt;item</span><span class="line hl">        android:id="@+id/menu_delete"</span><span class="line hl">        android:title="Delete" /&gt;</span></code></pre></div>
+</li>
+<li>In <strong>BookListActivity</strong>, add a second <code>if</code> to <code>onContextItemSelected()</code>, under the Details block:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java (in onContextItemSelected)</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">        Book selected = adapter.getSelectedItem();</span><span class="line cm">        if (item.getItemId() == R.id.menu_details &amp;&amp; selected != null) {</span><span class="line cm">            // ... open BookDetailsActivity ...</span><span class="line cm">        }</span><span class="line hl">        if (item.getItemId() == R.id.menu_delete &amp;&amp; selected != null) {</span><span class="line hl">            confirmDelete(selected);</span><span class="line hl">            return true;</span><span class="line hl">        }</span><span class="line cm">        return super.onContextItemSelected(item);</span></code></pre></div>
+</li>
+<li>A delete cannot be undone, so ask first, with an <code>AlertDialog</code> (week 6 lab). Add these two methods to <strong>BookListActivity</strong> and complete the TODO:
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>In <code>.setPositiveButton("DELETE", </code>, type <code>new On</code> and pick <strong>OnClickListener</strong> (DialogInterface). Android Studio writes the <code>onClick(DialogInterface dialog, int which)</code> method. Type only the line inside it.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    private void confirmDelete(Book book) {</span><span class="line hl">        new AlertDialog.Builder(this)</span><span class="line hl">                .setTitle("Delete book")</span><span class="line hl">                .setMessage("Delete '" + book.getTitle() + "'?")</span><span class="line hl">                .setNegativeButton("CANCEL", null)              // null: just close the dialog</span><span class="line hl">                .setPositiveButton("DELETE", new DialogInterface.OnClickListener() {</span><span class="line hl">                    @Override</span><span class="line hl">                    public void onClick(DialogInterface dialog, int which) {</span><span class="line hl">                        deleteConfirmed(book);</span><span class="line hl">                    }</span><span class="line hl">                })</span><span class="line hl">                .show();</span><span class="line hl">    }</span><span class="line hl">&#8203;</span><span class="line hl">    private void deleteConfirmed(Book book) {</span><span class="line hl">        int rows = dbHelper.deleteBook(book.getId());</span><span class="line hl">        if (rows &gt; 0) {</span><span class="line hl">            Toast.makeText(this, "Book deleted", Toast.LENGTH_SHORT).show();</span><span class="line hl">        } else {</span><span class="line hl">            Toast.makeText(this, "That book no longer exists", Toast.LENGTH_SHORT).show();</span><span class="line hl">        }</span><span class="line cm todo">        // TODO: read the table again so the list matches the database</span><span class="line hl">    }</span></code></pre></div>
+<aside class="callout tip">
+<p class="callout-title">Tip</p>
+<p>Import <code>AlertDialog</code> from <strong>androidx.appcompat.app</strong>, not from android.app.</p>
+</aside>
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>Comment out your TODO line and delete a book. The Toast says "Book deleted". Will the book still be in the list? Will it still be in the database? Write it down, then try it, then put the line back.</p>
+</aside>
+</li>
+<li>Test the delete: long-press a book and choose <strong>Delete</strong>, then <strong>CANCEL</strong>: the book must stay. Choose Delete again and <strong>DELETE</strong>: it must disappear. Check in the Database Inspector that the row is really gone.
+</li>
+<li>Log out, log in as a <strong>different</strong> user, and open the list. Is the book you deleted gone for this user too?
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 4</span></p>
+<p><strong>a.  </strong>The Adapter has its own copy of the list. Why is it better to read the table again than to remove the book from that copy by hand?</p>
+<p><strong>b.  </strong>Delete <strong>SQL in 10 Minutes</strong>, then go back to a details screen you opened before. What does <code>getBookById()</code> return now, and what does the screen show?</p>
+<p><strong>c.  </strong>Why must the user confirm a delete, but not a save?</p>
+</div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Delete a book with CANCEL first, then with DELETE, and show that the row is gone in the Database Inspector.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-5-bug-hunt" data-minutes="20">
+<h2>Activity 5 – Bug hunt</h2>
+<p>Each snippet below has <strong>one</strong> change from your working app. First write down what you think happens: a crash, a wrong result, or a silent failure. Then try the ones we pick in class, and compare.</p>
+<div class="table-wrap"><table>
+<thead><tr><th><strong>#</strong></th><th><strong>The change</strong></th><th><strong>My prediction</strong></th><th><strong>What really happens</strong></th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>+ COL_UPDATED_AT + " INTEGER, "</code> is also added to <code>CREATE_BOOK</code>. The app is uninstalled and run again.</td><td></td><td></td></tr>
+<tr><td>2</td><td><code>DB_VERSION</code> is still <strong>2</strong>. You save a new book on a phone that has the Lab 9 database.</td><td></td><td></td></tr>
+<tr><td>3</td><td>In <code>deleteBook()</code>: <code>return db.delete(TABLE_BOOK, null, null);</code> You delete one book.</td><td></td><td></td></tr>
+<tr><td>4</td><td>In <code>saveBook()</code>: <code>book.setYear(Integer.parseInt(edtYear.getText().toString()));</code> The Year field is left empty.</td><td></td><td></td></tr>
+<tr><td>5</td><td>In <code>onDateSet()</code>: <code>picked.set(year, month + 1, dayOfMonth);</code> You pick 31 January.</td><td></td><td></td></tr>
+<tr><td>6</td><td>In <code>saveBook()</code>: the <code>finish();</code> line is deleted. You save a book.</td><td></td><td></td></tr>
+</tbody>
+</table></div>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 5</span></p>
+<p><strong>a.  </strong>Bug 2 does not crash. What does the user see, and where would you look to find the real error message?</p>
+<p><strong>b.  </strong>Bug 5: why does picking <strong>31 January</strong> give such a strange date? (Hint: what is month 1 + 1, and does it have 31 days?)</p>
+</div>
+</section>
+
+<section class="step" id="post-lab-assignment-10-marks" data-minutes="60">
+<h2>Post-Lab Assignment (10 marks)</h2>
+<p>Start from the app you built in this lab and make this change:</p>
+<ol class="steps">
+<li>Check the <strong>year</strong> before saving. Use the parseYear() method prepared earlier. The Year field may be left empty, but if the user types a year, it must be between <strong>1450</strong> and the <strong>current year</strong>. When the year is wrong, show an error on the Year field and do <strong>not</strong> write to the database.
+</li>
+</ol>
+<p>Submit your <strong>NewBookActivity.java</strong>, and screenshots of the app showing: the error on a wrong year, a new book in the list after it was saved, and the confirm dialog when you delete it.</p>
+<p><strong>Marks:</strong> 10 marks.</p>
+<h3>Group project</h3>
+<p>Build <strong>one Create module</strong> and <strong>one Delete module</strong> for your group project, with the same structure as this lab: check the input before writing, a helper method that returns the new id or the number of rows deleted, and a confirm dialog before any delete. Demonstrate them during the lab session next week.</p>
+</section>
+  </main>
+</div>
+<div class="nav">
+  <button class="back" id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>Back</button>
+  <button class="next" id="next" type="button">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg></button>
+</div>
+<script src="assets/codelab.js?v=2"></script>
+</body>
+</html>
