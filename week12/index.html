@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Update Lab</title>
+<meta name="description" content="Week 12 lab for CSC557 Mobile Programming: editing an existing book record in SQLite with a pre-filled form and an UPDATE statement (Java, XML Views).">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/codelab.css?v=2">
+<style>.line.cm { color: var(--muted); font-style: italic; }
+.line.todo { color: #b3261e; font-style: normal; font-weight: 600; background: rgba(179,38,30,.10); }
+@media (prefers-color-scheme: dark) { .line.todo { color: #f2b8b5; background: rgba(242,184,181,.12); } }
+.callout.type { background: #e0f4f5; border-color: #00838f; }
+.callout.type .callout-title { color: #006064; }
+@media (prefers-color-scheme: dark) { .callout.type { background: rgba(0,131,143,.16); } .callout.type .callout-title { color: #80deea; } }
+.fig-cap { text-align: center; color: var(--muted); font-size: .88em; font-style: italic; margin-top: -6px; }</style>
+</head>
+<body data-title="Update Lab">
+<header class="topbar">
+  <button class="menu-btn" id="menu" type="button" aria-label="Show steps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg></button>
+  <div class="topbar-title"><h1>Update Lab</h1><div class="course">CSC557 Mobile Programming · Week 12</div></div>
+  <div class="remaining"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.2.8-1.3-4.5-2.7z"/></svg><span><span id="remaining-min">0</span> min<span class="txt-long"> remaining</span></span></div>
+</header>
+<div class="shell">
+  <nav class="sidebar" aria-label="Lab steps"><ol class="toc" id="toc"></ol></nav>
+  <div class="scrim" id="scrim"></div>
+  <main>
+<section class="step" id="introduction" data-minutes="5">
+<h2>Introduction</h2>
+<p class="eyebrow">Lab Activity 11 · Week 12 · CSC557 Mobile Programming</p>
+<h3>Objectives</h3>
+<ul class="checklist">
+<li>Changing an existing record with <code>update()</code>, identified by its <code>_id</code></li><li>Writing only the columns that may change, and stamping <code>updated_at</code></li><li>Opening a form that is already filled in with the current values of a record</li><li>Checking the result of a write before telling the user it worked</li>
+</ul>
+<p><strong>Duration:</strong> 2 hours. <strong>You need:</strong> your <strong>UserLogin</strong> project from Lab Activity 10, with Add and Delete working.</p>
+<div class="table-wrap"><table class="marks">
+<thead><tr><th><strong>Part</strong></th><th><strong>What you do</strong></th><th><strong>Time</strong></th><th><strong>Marks</strong></th></tr></thead>
+<tbody>
+<tr><td>Activity 1: The update method</td><td>updateBook() in AppDbHelper</td><td>15 min</td><td>–</td></tr>
+<tr><td>Activity 2: The Update menu item</td><td>A third context menu item that opens the form</td><td>15 min</td><td>–</td></tr>
+<tr><td>Activity 3: The update form</td><td>Load the record into the form, then save the changes</td><td>45 min</td><td>–</td></tr>
+<tr><td>Activity 4: Last updated</td><td>Show updated_at on the details screen, and test</td><td>25 min</td><td>–</td></tr>
+<tr><td>Activity 5: Bug hunt</td><td>Predict what six broken snippets do</td><td>20 min</td><td>–</td></tr>
+<tr><td>Post-Lab (after the lab)</td><td>"never" for empty dates, and stop lost updates</td><td>–</td><td>10</td></tr>
+<tr><td><strong>Total</strong></td><td></td><td><strong>120 min</strong></td><td><strong>10</strong></td></tr>
+</tbody>
+</table></div>
+<h3>The big picture</h3>
+<p>Your app can already <strong>create</strong>, <strong>read</strong> and <strong>delete</strong> books. This lab adds the last of the four operations: <strong>update</strong> a book that already exists. The update screen opens from the same context menu as Details and Delete. It looks like the Add Book form, with one important difference: it opens <strong>already filled in</strong> with the current values of the selected book.</p>
+<figure><img src="assets/img/fig01.png" alt="Screenshot" width="470" loading="lazy"></figure>
+<p class="fig-cap">What you will build: (1) a third menu item, (2) a form filled from the database, (3) the new Last updated line</p>
+<div class="table-wrap"><table>
+<thead><tr><th><strong>Operation</strong></th><th><strong>AppDbHelper method</strong></th><th><strong>SQLite call</strong></th><th><strong>It returns</strong></th></tr></thead>
+<tbody>
+<tr><td>Create</td><td><code>addBook(Book book)</code></td><td><code>db.insert(…)</code></td><td>the new <code>_id</code>, or -1</td></tr>
+<tr><td>Read</td><td><code>getAllBooks()</code>, <code>getBookById(id)</code></td><td><code>db.query(…)</code>, <code>db.rawQuery(…)</code></td><td>a <code>Cursor</code></td></tr>
+<tr><td><strong>Update</strong></td><td><code>updateBook(Book book)</code></td><td><code>db.update(…)</code></td><td>how many rows were changed</td></tr>
+<tr><td>Delete</td><td><code>deleteBook(long id)</code></td><td><code>db.delete(…)</code></td><td>how many rows were deleted</td></tr>
+</tbody>
+</table></div>
+<aside class="callout note">
+<p class="callout-title">What you need to update a record</p>
+<p><strong>1.  The id</strong> of the record, passed from the list (as for Details).</p>
+<p><strong>2.  The current values</strong>, read from the database and put into the form.</p>
+<p><strong>3.  The new values</strong> in a <code>ContentValues</code>, with <strong>only</strong> the columns that may change.</p>
+<p><strong>4.  A WHERE clause</strong> with <code>_id = ?</code>, so only that one row changes.</p>
+<p><strong>5.  A check of the result:</strong> 0 rows changed means nothing was saved.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-1-the-update-method" data-minutes="15">
+<h2>Activity 1 – The update method</h2>
+<p><code>update()</code> is a mix of the two writes you already know. Like <code>insert()</code>, the new values go into a <code>ContentValues</code>. Like <code>delete()</code>, the row is chosen with <code>WHERE _id = ?</code>, and it returns how many rows were changed.</p>
+<ol class="steps">
+<li>Add this method to <strong>AppDbHelper</strong>, under <code>addBook()</code>. Complete the TODO: it is the same WHERE clause as in <code>deleteBook()</code>.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/AppDbHelper.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    /** Saves the changed values of a book. Returns the rows changed (1 or 0). */</span><span class="line hl">    public int updateBook(Book book) {</span><span class="line hl">        ContentValues values = new ContentValues();</span><span class="line hl">        values.put(COL_TITLE, book.getTitle());</span><span class="line hl">        values.put(COL_AUTHOR, book.getAuthor());</span><span class="line hl">        values.put(COL_ISBN, book.getIsbn());</span><span class="line hl">        values.put(COL_YEAR, book.getYear());</span><span class="line hl">        values.put(COL_DESCRIPTION, book.getDescription());</span><span class="line hl">        values.put(COL_CREATED_AT, book.getCreatedAt());</span><span class="line hl">        values.put(COL_UPDATED_AT, System.currentTimeMillis());   // set by the app</span><span class="line hl">&#8203;</span><span class="line hl">        SQLiteDatabase db = getWritableDatabase();</span><span class="line cm todo">        // TODO: the where String and the args array, as in deleteBook()</span><span class="line hl">        return db.update(TABLE_BOOK, values, where, args);</span><span class="line hl">    }</span></code></pre></div>
+</li>
+</ol>
+<p>Only the columns in <code>values</code> are written. Every other column keeps its value. Two columns are left out on purpose:</p>
+<div class="table-wrap"><table>
+<thead><tr><th><strong>Column</strong></th><th><strong>Why it is not in values</strong></th></tr></thead>
+<tbody>
+<tr><td><code>_id</code></td><td>It says <strong>which</strong> row to change, in the WHERE clause. Changing a primary key would break every row that points to it (like <code>added_by</code> points to users).</td></tr>
+<tr><td><code>added_by</code></td><td>The user who <strong>created</strong> the book does not change when someone edits it. Because it is not in <code>values</code>, it keeps its old value.</td></tr>
+</tbody>
+</table></div>
+<aside class="callout warning">
+<p class="callout-title">Never pass null as the WHERE clause</p>
+<p>As with <code>delete()</code>: <code>db.update(TABLE_BOOK, values, null, null)</code> changes <strong>every</strong> book in the table to the same values.</p>
+</aside>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 1</span></p>
+<p><strong>a.  </strong>Compare <code>addBook()</code>, <code>updateBook()</code> and <code>deleteBook()</code>. Which parts are the same? Which method needs a <code>ContentValues</code> <strong>and</strong> a WHERE clause?</p>
+<p><strong>b.  </strong>Why does the app set <code>updated_at</code>, instead of a field in the form?</p>
+</div>
+</section>
+
+<section class="step" id="activity-2-the-update-menu-item" data-minutes="15">
+<h2>Activity 2 – The Update menu item</h2>
+<p>The user reaches the update form exactly as the details screen: long-press a book, then choose from the context menu. Only the <strong>id</strong> travels to the next screen, and the form reads a fresh copy of the row.</p>
+<ol class="steps">
+<li>Create the form screen first: <strong>New › Activity › Empty Views Activity</strong>, name <code>UpdateBookActivity</code>.
+</li>
+<li>Add an <strong>Update</strong> item to <strong>book_context_menu.xml</strong>, between Details and Delete:
+<div class="code"><div class="code-head"><span class="code-file">res/menu/book_context_menu.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">    &lt;item android:id="@+id/menu_details" android:title="Details" /&gt;</span><span class="line hl">    &lt;item</span><span class="line hl">        android:id="@+id/menu_update"</span><span class="line hl">        android:title="Update" /&gt;</span><span class="line cm">    &lt;item android:id="@+id/menu_delete" android:title="Delete" /&gt;</span></code></pre></div>
+</li>
+<li>In <strong>BookListActivity</strong>, add a third <code>if</code> to <code>onContextItemSelected()</code>, after the Details block. Fill in the blank:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookListActivity.java (in onContextItemSelected)</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">        // ... the Details block ...</span><span class="line hl">        if (item.getItemId() == R.id.menu_update &amp;&amp; selected != null) {</span><span class="line hl">            Intent intent = new Intent(this, UpdateBookActivity.class);</span><span class="line cm todo">            intent.putExtra("book_id", ____);   // only the id, as for Details</span><span class="line hl">            startActivity(intent);</span><span class="line hl">            return true;</span><span class="line hl">        }</span><span class="line cm">        // ... the Delete block ...</span><span class="line cm">        return super.onContextItemSelected(item);</span></code></pre></div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Long-press a book. The menu shows Details, Update and Delete. Update opens an empty screen for now.</p>
+</aside>
+</li>
+</ol>
+</section>
+
+<section class="step" id="activity-3-the-update-form" data-minutes="45">
+<h2>Activity 3 – The update form</h2>
+<p>The update form has the same fields as the Add Book form. The code is different in one way: <strong>before</strong> the user types, the Activity reads the book from the database and copies its values into the fields. The loaded <code>Book</code> is kept in a field, so its <code>_id</code> is still there when the user saves.</p>
+<h3>Step 1: the layout</h3>
+<ol class="steps">
+<li>Open <strong>activity_new_book.xml</strong>, select all (<strong>Ctrl + A</strong>), copy, and paste it into <strong>activity_update_book.xml</strong>. Then change only the two red parts:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_update_book.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">&lt;ScrollView xmlns:android="http://schemas.android.com/apk/res/android"</span><span class="line cm">    ...</span><span class="line cm todo">    tools:context=".UpdateBookActivity"&gt;</span><span class="line">&#8203;</span><span class="line cm">    ... the five EditTexts, PICK DATE and tvDate stay the same ...</span><span class="line">&#8203;</span><span class="line cm todo">        &lt;Button android:id="@+id/btnUpdate"</span><span class="line cm">            android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line cm todo">            android:layout_marginTop="16dp" android:text="UPDATE" /&gt;</span></code></pre></div>
+<p>All the other ids stay the same as in the Add Book form, so the code that fills the form looks almost the same as the code that reads it.</p>
+</li>
+</ol>
+<h3>Step 2: load the book into the form</h3>
+<ol class="steps" start="2" style="--start:1">
+<li>In <strong>UpdateBookActivity</strong>, add the fields, read the id, load the book and fill the form. Complete the TODO.
+<aside class="callout type">
+<p class="callout-title">Type it: use autocomplete, do not copy</p>
+<p>For the two buttons, type <code>btnPickDate.setOnClickListener(new On</code> (then <code>btnUpdate…</code>), pick <strong>OnClickListener</strong> (android.view.View) and press <strong>Enter</strong>. Type only the one line inside <code>onClick()</code>.</p>
+</aside>
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/UpdateBookActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line">public class UpdateBookActivity extends AppCompatActivity {</span><span class="line">&#8203;</span><span class="line hl">    private EditText edtTitle, edtAuthor, edtIsbn, edtYear, edtDescription;</span><span class="line hl">    private TextView tvDate;</span><span class="line hl">    private AppDbHelper dbHelper;</span><span class="line hl">    private Book book;          // the record being edited, loaded from the database</span><span class="line hl">    private long createdAt;     // the date shown in the form</span><span class="line">&#8203;</span><span class="line">    @Override</span><span class="line">    protected void onCreate(Bundle savedInstanceState) {</span><span class="line cm">        // ... the template code stays ...</span><span class="line">&#8203;</span><span class="line hl">        dbHelper = new AppDbHelper(this);</span><span class="line hl">        edtTitle = findViewById(R.id.edtTitle);</span><span class="line hl">        edtAuthor = findViewById(R.id.edtAuthor);</span><span class="line hl">        edtIsbn = findViewById(R.id.edtIsbn);</span><span class="line hl">        edtYear = findViewById(R.id.edtYear);</span><span class="line hl">        edtDescription = findViewById(R.id.edtDescription);</span><span class="line hl">        tvDate = findViewById(R.id.tvDate);</span><span class="line hl">&#8203;</span><span class="line hl">        // read a fresh copy of the book</span><span class="line hl">        long bookId = getIntent().getLongExtra("book_id", -1);</span><span class="line hl">        book = dbHelper.getBookById(bookId);</span><span class="line hl">        if (book == null) {</span><span class="line hl">            Toast.makeText(this, "Book not found", Toast.LENGTH_LONG).show();</span><span class="line hl">            finish();</span><span class="line hl">            return;</span><span class="line hl">        }</span><span class="line hl">        fillForm();</span><span class="line hl">&#8203;</span><span class="line hl">        Button btnPickDate = findViewById(R.id.btnPickDate);</span><span class="line hl">        btnPickDate.setOnClickListener(new View.OnClickListener() {</span><span class="line hl">            @Override</span><span class="line hl">            public void onClick(View v) {</span><span class="line hl">                pickDate();</span><span class="line hl">            }</span><span class="line hl">        });</span><span class="line hl">&#8203;</span><span class="line hl">        Button btnUpdate = findViewById(R.id.btnUpdate);</span><span class="line hl">        btnUpdate.setOnClickListener(new View.OnClickListener() {</span><span class="line hl">            @Override</span><span class="line hl">            public void onClick(View v) {</span><span class="line hl">                updateBook();</span><span class="line hl">            }</span><span class="line hl">        });</span><span class="line">    }</span><span class="line">&#8203;</span><span class="line hl">    /** Copies the stored values into the form. */</span><span class="line hl">    private void fillForm() {</span><span class="line hl">        edtTitle.setText(book.getTitle());</span><span class="line hl">        edtAuthor.setText(book.getAuthor());</span><span class="line hl">        edtIsbn.setText(book.getIsbn());</span><span class="line cm todo">        // TODO: the year. Careful: setText() needs a String, not an int</span><span class="line hl">        edtDescription.setText(book.getDescription());</span><span class="line hl">        createdAt = book.getCreatedAt();</span><span class="line hl">        showDate();</span><span class="line hl">    }</span></code></pre></div>
+</li>
+<li>The form needs the same three helpers as the Add Book form: <code>pickDate()</code>, <code>showDate()</code> and <code>parseYear()</code>. Copy them from <strong>NewBookActivity</strong> into <strong>UpdateBookActivity</strong> without changes. <code>pickDate()</code> already opens on the date in <code>createdAt</code>, so here it opens on the <strong>book’s</strong> date, not today.
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>Run the app and choose <strong>Update</strong> on a book. Which values will the form show? Tap <strong>PICK DATE</strong>: which day will the dialog open on?</p>
+</aside>
+</li>
+</ol>
+<h3>Step 3: save the changes</h3>
+<ol class="steps" start="4" style="--start:3">
+<li>Add <code>updateBook()</code>. It copies the form back into the <strong>same</strong> <code>Book</code> object that was loaded, so <code>_id</code> and <code>added_by</code> are still correct. Complete the TODO.
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/UpdateBookActivity.java</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line hl">    private void updateBook() {</span><span class="line hl">        // 1. check the form: the title is required</span><span class="line hl">        String title = edtTitle.getText().toString().trim();</span><span class="line hl">        if (title.isEmpty()) {</span><span class="line hl">            edtTitle.setError("Title is required");</span><span class="line hl">            edtTitle.requestFocus();</span><span class="line hl">            return;                                   // the database is not touched</span><span class="line hl">        }</span><span class="line hl">&#8203;</span><span class="line hl">        // 2. copy the form into the loaded book</span><span class="line hl">        book.setTitle(title);</span><span class="line cm todo">        // TODO: author, ISBN, year (use parseYear) and description</span><span class="line hl">        book.setCreatedAt(createdAt);</span><span class="line hl">&#8203;</span><span class="line hl">        // 3. write it, and check the result</span><span class="line hl">        int rows = dbHelper.updateBook(book);</span><span class="line hl">        if (rows == 0) {</span><span class="line hl">            new AlertDialog.Builder(this)</span><span class="line hl">                    .setMessage("This book no longer exists. It may have been deleted.")</span><span class="line hl">                    .setPositiveButton("OK", null)</span><span class="line hl">                    .show();</span><span class="line hl">            return;</span><span class="line hl">        }</span><span class="line hl">        Toast.makeText(this, book.getTitle() + " updated", Toast.LENGTH_SHORT).show();</span><span class="line hl">        finish();                                     // back to the list</span><span class="line hl">    }</span></code></pre></div>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>0 rows changed is not an SQL error</span></p>
+<p>The UPDATE ran correctly, but no row had that <code>_id</code>: the book was deleted after the form was opened. Telling the user honestly is better than "updated" for a save that did not happen.</p>
+</div>
+<aside class="callout note">
+<p class="callout-title">In a real app</p>
+<p>As in the last three labs, the database is read and written directly in the Activity. Real apps do this <strong>off the main thread</strong>.</p>
+</aside>
+<ol class="steps" start="5" style="--start:4">
+<li>Run the app. Choose <strong>Update</strong> on a book, change the title, and tap <strong>UPDATE</strong>. You should be back on the list, with the new title.
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 3</span></p>
+<p><strong>a.  </strong>Why does the form keep the whole loaded <code>Book</code> in a field? What would <code>updateBook()</code> write if it used <code>new Book()</code> instead?</p>
+<p><strong>b.  </strong><code>pickDate()</code>, <code>showDate()</code> and <code>parseYear()</code> are now written twice. Name one problem with that. How could the two Activities share them?</p>
+</div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Update a book and show the new title in the list.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-4-last-updated" data-minutes="25">
+<h2>Activity 4 – Last updated</h2>
+<p>The <code>updated_at</code> column from Lab Activity 10 now has a reason to exist. We show it on the details screen, so the user can see when a book was last changed.</p>
+<ol class="steps">
+<li>In <strong>activity_book_details.xml</strong>, move <code>android:paddingBottom="12dp"</code> from <strong>tvCreatedAt</strong> to a new TextView under it:
+<div class="code"><div class="code-head"><span class="code-file">res/layout/activity_book_details.xml</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">    &lt;TextView android:id="@+id/tvCreatedAt"</span><span class="line cm todo">        android:layout_width="match_parent" android:layout_height="wrap_content" /&gt;</span><span class="line hl">    &lt;TextView android:id="@+id/tvUpdatedAt"</span><span class="line hl">        android:layout_width="match_parent" android:layout_height="wrap_content"</span><span class="line hl">        android:paddingBottom="12dp" /&gt;</span></code></pre></div>
+</li>
+<li>In <code>showBook()</code> of <strong>BookDetailsActivity</strong>, under the <code>tvCreatedAt</code> line, fill it in with the <code>formatDate()</code> helper you already have:
+<div class="code"><div class="code-head"><span class="code-file">java/com/example/userlogin/BookDetailsActivity.java (in showBook)</span><button class="copy" type="button" aria-label="Copy code"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg><span>Copy</span></button></div><pre><code><span class="line cm">        tvCreatedAt.setText("Added on: " + formatDate(book.getCreatedAt()));</span><span class="line hl">        TextView tvUpdatedAt = findViewById(R.id.tvUpdatedAt);</span><span class="line hl">        tvUpdatedAt.setText("Last updated: " + formatDate(book.getUpdatedAt()));</span></code></pre></div>
+<aside class="callout predict">
+<p class="callout-title">Predict first</p>
+<p>The three seeded books have <strong>NULL</strong> in <code>updated_at</code> (Lab Activity 10), and <code>getLong()</code> reads NULL as 0. What date will their details screen show as <strong>Last updated</strong>?</p>
+</aside>
+</li>
+<li>Test the whole module:
+<ul><li>Open the details of a book you have <strong>not</strong> updated. Check your prediction.</li></ul>
+<ul><li>Update that book, then open its details again. <strong>Last updated</strong> shows the time now, and <strong>Added on</strong> has not changed.</li></ul>
+<ul><li>In the Database Inspector, check the row: <code>created_at</code> is the same number as before, <code>updated_at</code> is larger, and <code>added_by</code> still holds the same user id.</li></ul>
+<ul><li>Open the update form for a book. <strong>Before</strong> you tap UPDATE, delete that book in the Database Inspector (right-click the row). Now tap UPDATE. The app must show <strong>This book no longer exists</strong>.</li></ul>
+</li>
+</ol>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 4</span></p>
+<p><strong>a.  </strong>Why did the seeded books show a date in <strong>1970</strong>? What is special about 1 January 1970 for a date stored as a number?</p>
+<p><strong>b.  </strong>In the last test, which line of <code>updateBook()</code> noticed that the book was gone?</p>
+</div>
+<aside class="callout checkpoint">
+<p class="callout-title">Checkpoint</p>
+<p>Show a book’s details before and after an update, and the "no longer exists" message.</p>
+</aside>
+</section>
+
+<section class="step" id="activity-5-bug-hunt" data-minutes="20">
+<h2>Activity 5 – Bug hunt</h2>
+<p>Each snippet below has <strong>one</strong> change from your working app. First write down what you think happens: a crash, a wrong value saved, or a wrong message. Then try the ones we pick in class, and compare.</p>
+<div class="table-wrap"><table>
+<thead><tr><th><strong>#</strong></th><th><strong>The change</strong></th><th><strong>My prediction</strong></th><th><strong>What really happens</strong></th></tr></thead>
+<tbody>
+<tr><td>1</td><td>In <code>updateBook()</code> of AppDbHelper: <code>return db.update(TABLE_BOOK, values, null, null);</code> You update one book.</td><td></td><td></td></tr>
+<tr><td>2</td><td>In <code>fillForm()</code>: <code>edtYear.setText(book.getYear());</code></td><td></td><td></td></tr>
+<tr><td>3</td><td>In <code>fillForm()</code>: the <code>createdAt = book.getCreatedAt();</code> line is deleted. You update a title only.</td><td></td><td></td></tr>
+<tr><td>4</td><td>In <code>updateBook()</code> of UpdateBookActivity: <code>Book book = new Book();</code> before <code>book.setTitle(title);</code></td><td></td><td></td></tr>
+<tr><td>5</td><td>In AppDbHelper <code>updateBook()</code>: the <code>COL_UPDATED_AT</code> line is deleted.</td><td></td><td></td></tr>
+<tr><td>6</td><td>In UpdateBookActivity: <code>getIntExtra("book_id", -1)</code> instead of <code>getLongExtra</code>.</td><td></td><td></td></tr>
+</tbody>
+</table></div>
+<div class="exercise">
+<p class="exercise-head"><span>Discussion 5</span></p>
+<p><strong>a.  </strong>Which bugs <strong>change data in the database</strong> in a wrong way, and which only show a wrong screen? Which kind is more dangerous?</p>
+<p><strong>b.  </strong>Bug 4 shows "This book no longer exists", but the book is still there. Explain why.</p>
+</div>
+</section>
+
+<section class="step" id="post-lab" data-minutes="60">
+<h2>Post-Lab</h2>
+<p>Start from the app you built in this lab and make these changes. Take a screenshot of the output:</p>
+<ol class="steps">
+<li>A book that was never updated must show <strong>Last updated: never</strong>, not a date in 1970. Detect the NULL in <code>bookFromCursor()</code> with <code>cursor.isNull(…)</code>, not by testing for 0 in BookDetailsActivity.
+</li>
+</ol>
+</section>
+  </main>
+</div>
+<div class="nav">
+  <button class="back" id="back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.4 7.4 14 6l-6 6 6 6 1.4-1.4L10.8 12z"/></svg>Back</button>
+  <button class="next" id="next" type="button">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg></button>
+</div>
+<script src="assets/codelab.js?v=2"></script>
+</body>
+</html>
